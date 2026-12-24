@@ -1,37 +1,49 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/models/word_model.dart';
 
 class DatabaseHelper {
+  static const int schemaVersion = 2;
+
+  /// Set when an install older than v2 is upgraded. Before v2 the app didn't
+  /// record which decks were made on the device, so the first sync afterwards
+  /// keeps any deck missing from Firebase (marking it custom) instead of
+  /// deleting it. See CategoryRepository.syncData.
+  static const String customDeckMigrationKey = 'customDeckMigrationPending';
+
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   factory DatabaseHelper() => _instance;
   DatabaseHelper._internal();
 
-  static Database? _database;
+  /// For tests: wrap an already-open database (e.g. an in-memory FFI one).
+  DatabaseHelper.withDatabase(Database db) : _database = db;
+
+  Database? _database;
 
   Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
+    return _database ??= await _initDatabase();
   }
 
   Future<Database> _initDatabase() async {
     String path = join(await getDatabasesPath(), 'guess_it.db');
     return await openDatabase(
       path,
-      version: 1,
-      onCreate: _createDb,
+      version: schemaVersion,
+      onCreate: createSchema,
+      onUpgrade: upgradeSchema,
     );
   }
 
-  Future<void> _createDb(Database db, int version) async {
+  static Future<void> createSchema(Database db, int version) async {
     await db.execute('''
       CREATE TABLE categories(
         id TEXT PRIMARY KEY,
         name TEXT,
         icon TEXT,
-        lastUpdated INTEGER
+        lastUpdated INTEGER,
+        isCustom INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
@@ -43,6 +55,17 @@ class DatabaseHelper {
         FOREIGN KEY (categoryId) REFERENCES categories (id)
       )
     ''');
+    await db.execute('CREATE INDEX idx_words_category ON words(categoryId)');
+  }
+
+  static Future<void> upgradeSchema(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // v2: remember which decks were made on this device so sync leaves them alone.
+      await db.execute('ALTER TABLE categories ADD COLUMN isCustom INTEGER NOT NULL DEFAULT 0');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_words_category ON words(categoryId)');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(customDeckMigrationKey, true);
+    }
   }
 
   // Category operations
@@ -96,7 +119,9 @@ class DatabaseHelper {
   Future<int> getLastUpdatedTimestamp() async {
     final db = await database;
     final result = await db.rawQuery(
-      'SELECT MAX(lastUpdated) as lastUpdated FROM categories'
+      // Custom decks are stamped with local time, so they'd make sync skip
+      // Firebase updates older than them.
+      'SELECT MAX(lastUpdated) as lastUpdated FROM categories WHERE isCustom = 0'
     );
     
     return result.first['lastUpdated'] as int? ?? 0;
@@ -174,6 +199,29 @@ class DatabaseHelper {
   }
 
   // Utility methods
+
+  /// Deletes every deck that came from Firebase, keeping the player's custom decks.
+  Future<void> clearSyncedData() async {
+    final db = await database;
+    await db.delete(
+      'words',
+      where: 'categoryId IN (SELECT id FROM categories WHERE isCustom = 0)',
+    );
+    await db.delete('categories', where: 'isCustom = 0');
+  }
+
+  Future<void> markCustom(List<String> categoryIds) async {
+    if (categoryIds.isEmpty) return;
+    final db = await database;
+    final placeholders = List.filled(categoryIds.length, '?').join(',');
+    await db.update(
+      'categories',
+      {'isCustom': 1},
+      where: 'id IN ($placeholders)',
+      whereArgs: categoryIds,
+    );
+  }
+
   Future<void> clearAllData() async {
     final db = await database;
     await db.delete('words');

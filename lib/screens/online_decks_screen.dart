@@ -59,10 +59,8 @@ class _OnlineDecksScreenState extends State<OnlineDecksScreen> {
     
     try {
       // First get list of already downloaded deck IDs
-      final localDecks = await _categoryRepository.getAllCategories();
-      final localDeckIds = localDecks.where((deck) => deck.containsKey('id'))
-          .map((deck) => deck['id'] as String)
-          .toSet();
+      final localDecks = await _categoryRepository.getDecks();
+      final localDeckIds = localDecks.map((deck) => deck.id).toSet();
       
       // Get categories from Firebase
       final categories = await _firebaseService.getCategories();

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:guess_it/services/database_helper.dart';
 import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/models/word_model.dart';
 import 'package:uuid/uuid.dart';
@@ -655,16 +654,8 @@ Future<void> _saveCategory() async {
       word: word,
     )).toList();
     
-    // Use the CategoryRepository's saveCustomDeck method
-    // This will handle both local and Firebase storage
-    final dbHelper = DatabaseHelper();
-    final categoryRepository = CategoryRepository();
-    
-    // First save the category locally to ensure it exists
-    await dbHelper.insertCategory(category);
-    
-    // Now use the repository method that we know works
-    await categoryRepository.saveCustomDeck(category, wordModels);
+    // Saves on the device (marked custom so sync keeps it); uploads too in admin mode.
+    await CategoryRepository().saveCustomDeck(category, wordModels);
     
     // Show success message
     ScaffoldMessenger.of(context).showSnackBar(

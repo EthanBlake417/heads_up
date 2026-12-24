@@ -10,31 +10,35 @@ import 'package:guess_it/utils/icon_mapping.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 
 class CategoryRepository {
-  static final CategoryRepository _instance = CategoryRepository._internal();
+  static final CategoryRepository _instance =
+      CategoryRepository._internal(FirebaseService(), DatabaseHelper(), AdminModeManager());
   factory CategoryRepository() => _instance;
-  CategoryRepository._internal();
+  CategoryRepository._internal(this._firebaseService, this._databaseHelper, this._adminManager);
 
-  final FirebaseService _firebaseService = FirebaseService();
-  final DatabaseHelper _databaseHelper = DatabaseHelper();
-  final AdminModeManager _adminManager = AdminModeManager();
+  @visibleForTesting
+  CategoryRepository.forTesting({
+    required FirebaseService firebaseService,
+    required DatabaseHelper databaseHelper,
+    AdminModeManager? adminManager,
+  })  : _firebaseService = firebaseService,
+        _databaseHelper = databaseHelper,
+        _adminManager = adminManager ?? AdminModeManager();
+
+  final FirebaseService _firebaseService;
+  final DatabaseHelper _databaseHelper;
+  final AdminModeManager _adminManager;
   final _uuid = Uuid();
+
+  /// Bumped whenever decks on the device change in the background (sync,
+  /// first-run defaults), so screens can reload.
+  final ValueNotifier<int> dataVersion = ValueNotifier(0);
+
+  void _notifyDataChanged() => dataVersion.value++;
+
+  Future<List<CategoryModel>> getDecks() => _databaseHelper.getCategories();
 
   IconData getIconForCategory(String iconName) {
     return IconMapping.getIconFromKey(iconName);
-  }
-
-  Future<List<Map<String, dynamic>>> getAllCategories() async {
-    final categories = await _databaseHelper.getCategories();
-
-    return categories.map((category) {
-      return {
-        'id': category.id,
-        'name': category.name,
-        'icon': IconMapping.getIconFromKey(category.icon),
-        'iconKey': category.icon,
-        'isCustom': false,
-      };
-    }).toList();
   }
 
   Future<bool> shouldSyncData() async {
@@ -71,15 +75,26 @@ class CategoryRepository {
       }
 
       final firebaseIds = allFirebaseCategories.map((c) => c.id).toSet();
+      var changed = false;
 
-      // Remove local categories that no longer exist in Firebase
+      // Synced decks that were removed from Firebase. Custom decks never are.
       final localCategories = await _databaseHelper.getCategories();
-      for (final local in localCategories) {
-        if (!firebaseIds.contains(local.id)) {
-          await _databaseHelper.clearWordsForCategory(local.id);
-          await _databaseHelper.deleteCategory(local.id);
+      final orphanIds = localCategories
+          .where((c) => !c.isCustom && !firebaseIds.contains(c.id))
+          .map((c) => c.id)
+          .toList();
+
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(DatabaseHelper.customDeckMigrationKey) ?? false) {
+        // First sync after upgrading: these may be decks the player made.
+        await _databaseHelper.markCustom(orphanIds);
+        await prefs.remove(DatabaseHelper.customDeckMigrationKey);
+      } else {
+        for (final id in orphanIds) {
+          await _databaseHelper.deleteCategory(id);
         }
       }
+      if (orphanIds.isNotEmpty) changed = true;
 
       // Incrementally sync only categories updated since last sync
       final localVersion = await _databaseHelper.getLastUpdatedTimestamp();
@@ -97,9 +112,11 @@ class CategoryRepository {
           await _databaseHelper.clearWordsForCategory(updatedCategories[i].id);
           await _databaseHelper.insertWords(wordLists[i]);
         }
+        changed = true;
       }
 
       await _updateLastSyncTimestamp();
+      if (changed) _notifyDataChanged();
       return true;
     } catch (e) {
       debugPrint('CategoryRepository.syncData error: $e');
@@ -114,6 +131,7 @@ class CategoryRepository {
 
   Future<void> loadInitialData() async {
     await _loadDefaultCategories();
+    _notifyDataChanged();
   }
 
   Future<void> _loadDefaultCategories() async {
@@ -191,7 +209,8 @@ class CategoryRepository {
         return false;
       }
 
-      await _databaseHelper.clearAllData();
+      // Replace synced decks with Firebase's copy; keep the player's own decks.
+      await _databaseHelper.clearSyncedData();
       await _databaseHelper.insertCategories(categories);
 
       // Fetch all words in parallel
@@ -204,6 +223,7 @@ class CategoryRepository {
       }
 
       await _updateLastSyncTimestamp();
+      _notifyDataChanged();
       return true;
     } catch (e) {
       debugPrint('CategoryRepository.forceSync error: $e');
@@ -256,14 +276,22 @@ class CategoryRepository {
     }
   }
 
-  Future<void> saveCustomDeck(CategoryModel category, List<WordModel> words) async {
-    await _databaseHelper.insertCategory(category);
+  /// Saves a deck on the device. In admin mode it is uploaded to Firebase too.
+  /// A deck that didn't reach Firebase is marked custom so sync won't delete it.
+  /// Pass [alreadyUploaded] when the caller has just saved it to Firebase.
+  Future<void> saveCustomDeck(
+    CategoryModel category,
+    List<WordModel> words, {
+    bool alreadyUploaded = false,
+  }) async {
+    var inFirebase = alreadyUploaded;
+    if (!inFirebase && await _adminManager.isAdminModeEnabled()) {
+      inFirebase = await _firebaseService.saveCategoryToFirebase(category, words);
+    }
+
+    await _databaseHelper.insertCategory(category.copyWith(isCustom: !inFirebase));
     await _databaseHelper.clearWordsForCategory(category.id);
     await _databaseHelper.insertWords(words);
-
-    if (await _adminManager.isAdminModeEnabled()) {
-      await _firebaseService.saveCategoryToFirebase(category, words);
-    }
   }
 
   Future<List<Map<String, dynamic>>> getAllCategoriesWithWords() async {

@@ -247,7 +247,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
       
       if (success) {
         // If Firebase succeeds, save locally
-        await _categoryRepository.saveCustomDeck(category, wordModels);
+        await _categoryRepository.saveCustomDeck(category, wordModels, alreadyUploaded: true);
         
         if (mounted) {
           // Show success message

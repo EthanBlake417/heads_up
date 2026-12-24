@@ -10,6 +10,7 @@ import 'firebase_options.dart';
 import 'package:guess_it/screens/online_decks_screen.dart';
 import 'package:guess_it/screens/ai_deck_generator_screen.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
+import 'package:guess_it/utils/used_words_store.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,24 +24,29 @@ void main() async {
   final initService = InitializationService();
   await initService.initialize();
   
-  // Get shared preferences instance
-  await SharedPreferences.getInstance();
-  
-  runApp(MyApp());
+  // Words already played, saved between app launches
+  final usedWords = await UsedWordsStore.load();
+
+  runApp(MyApp(initialUsedWords: usedWords));
 }
 
 class MyApp extends StatefulWidget {
+  final List<String> initialUsedWords;
+
+  const MyApp({Key? key, this.initialUsedWords = const []}) : super(key: key);
+
   @override
   _MyAppState createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
-  final List<String> usedWords = [];
+  late final List<String> usedWords = List.of(widget.initialUsedWords);
 
   void resetUsedWords() {
     setState(() {
       usedWords.clear();
     });
+    UsedWordsStore.clear();
   }
 
   @override

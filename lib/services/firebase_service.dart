@@ -16,8 +16,9 @@ class FirebaseService {
 
   Future<bool> hasInternetConnection() async {
     try {
-      final result = await Connectivity().checkConnectivity();
-      return result != ConnectivityResult.none;
+      // connectivity_plus 6+ returns every active connection type.
+      final results = await Connectivity().checkConnectivity();
+      return results.any((r) => r != ConnectivityResult.none);
     } catch (e) {
       debugPrint('FirebaseService.hasInternetConnection error: $e');
       return false;

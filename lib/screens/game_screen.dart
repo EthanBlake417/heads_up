@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
 import 'dart:math';
-import 'package:flutter_sensors/flutter_sensors.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -192,17 +192,14 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
-  Future<void> _startListeningToAccelerometer() async {
-    final stream = await SensorManager().sensorUpdates(
-      sensorId: Sensors.ACCELEROMETER,
-      interval: Sensors.SENSOR_DELAY_GAME,
-    );
-    // The screen may have closed while the sensor was starting.
+  void _startListeningToAccelerometer() {
     if (!mounted || _gameEnded) return;
 
-    _accelerometerSubscription = stream.listen((SensorEvent event) {
+    _accelerometerSubscription = accelerometerEventStream(
+      samplingPeriod: SensorInterval.gameInterval,
+    ).listen((AccelerometerEvent event) {
       if (!mounted || _gameEnded) return;
-      final double zAccel = event.data[2]; // Z-axis acceleration
+      final double zAccel = event.z; // Z-axis acceleration, m/s² including gravity
       final now = DateTime.now();
 
       if (_isPlacingOnForehead) {

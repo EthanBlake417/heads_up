@@ -53,5 +53,9 @@ of both somewhere safe. Without them you can't publish updates on Google Play.
 A fresh clone without `key.properties` falls back to the debug key.
 
 ```sh
-flutter build appbundle   # for Google Play
+flutter build appbundle   # for Google Play (Play sends each phone only what it needs)
+
+# Small APK for direct download (64-bit ARM, nearly every current phone):
+flutter build apk --release --split-per-abi --target-platform android-arm64
+# -> build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```

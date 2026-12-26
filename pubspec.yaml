@@ -48,7 +48,6 @@ dependencies:
   auto_size_text: ^3.0.0
   sensors_plus: ^7.1.1
   firebase_auth: ^7.2.0
-  firebase_crashlytics: ^6.2.0
   wakelock_plus: ^1.8.2
   confetti: ^0.8.0
   clock: ^1.1.3

@@ -20,7 +20,7 @@ phone to their forehead while the others describe the word on screen.
 | `lib/services/database_helper.dart` | SQLite schema and queries (`schemaVersion`, migrations) |
 | `lib/services/firebase_service.dart` | Firestore reads and admin writes |
 | `lib/game/game_feedback.dart` | Sound, vibration and keep-screen-awake (swappable in tests) |
-| `lib/utils/error_reporter.dart` | Crash and error reporting to Firebase Crashlytics |
+| `lib/utils/error_reporter.dart` | Logs errors the app recovers from (debug output only) |
 | `firestore.rules` | Database security rules: anyone reads, only the admin writes |
 | `test/` | Tests for tilt detection, deck sync and the game screen |
 

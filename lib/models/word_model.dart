@@ -25,7 +25,8 @@ class WordModel {
     );
   }
 
-  factory WordModel.fromFirestore(Map<String, dynamic> map, String documentId, String categoryId) {
+  factory WordModel.fromFirestore(
+      Map<String, dynamic> map, String documentId, String categoryId) {
     return WordModel(
       id: documentId,
       categoryId: categoryId,

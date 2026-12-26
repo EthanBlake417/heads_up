@@ -1,10 +1,9 @@
 // deck_management_screen.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:guess_it/services/firebase_service.dart';
 import 'package:guess_it/screens/deck_editor_screen.dart';
 import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/utils/icon_mapping.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class DeckManagementScreen extends StatefulWidget {
   final Function(int) navigateToTab;
@@ -12,14 +11,14 @@ class DeckManagementScreen extends StatefulWidget {
   final bool showSearchBar;
 
   const DeckManagementScreen({
-    Key? key,
+    super.key,
     required this.navigateToTab,
     required this.refreshHomeTab,
     this.showSearchBar = true,
-  }) : super(key: key);
+  });
 
   @override
-  _DeckManagementScreenState createState() => _DeckManagementScreenState();
+  State<DeckManagementScreen> createState() => _DeckManagementScreenState();
 }
 
 class _DeckManagementScreenState extends State<DeckManagementScreen> {
@@ -81,11 +80,11 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
     required String errorMessage,
   }) async {
     if (_isProcessing) return; // Prevent multiple simultaneous actions
-    
+
     setState(() {
       _isProcessing = true;
     });
-    
+
     try {
       final success = await action();
       if (!mounted) return;
@@ -131,7 +130,8 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
   List<CategoryModel> get _filteredDecks => _searchQuery.isEmpty
       ? _firebaseDecks
       : _firebaseDecks
-          .where((d) => d.name.toLowerCase().contains(_searchQuery.toLowerCase()))
+          .where(
+              (d) => d.name.toLowerCase().contains(_searchQuery.toLowerCase()))
           .toList();
 
   Future<void> _confirmPruneWords() async {
@@ -255,40 +255,46 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                           icon: Icon(Icons.add_circle),
                           label: Text(
                             'Create New Deck',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold),
                           ),
-                          onPressed: _isProcessing ? null : () {
-                            widget.navigateToTab(2);
-                          },
+                          onPressed: _isProcessing
+                              ? null
+                              : () {
+                                  widget.navigateToTab(2);
+                                },
                         ),
                       ),
                       if (widget.showSearchBar)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        child: TextField(
-                          controller: _searchController,
-                          decoration: InputDecoration(
-                            hintText: 'Search decks...',
-                            prefixIcon: const Icon(Icons.search),
-                            suffixIcon: _searchQuery.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() => _searchQuery = '');
-                                    },
-                                  )
-                                : null,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            filled: true,
-                            fillColor: Colors.white,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: TextField(
+                            controller: _searchController,
+                            decoration: InputDecoration(
+                              hintText: 'Search decks...',
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() => _searchQuery = '');
+                                      },
+                                    )
+                                  : null,
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                            onChanged: (value) =>
+                                setState(() => _searchQuery = value),
                           ),
-                          onChanged: (value) => setState(() => _searchQuery = value),
                         ),
-                      ),
                       // Firebase label
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16.0, vertical: 8.0),
                         child: Row(
                           children: [
                             Icon(Icons.cloud, color: Colors.blue.shade700),
@@ -313,7 +319,8 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.cloud_off, size: 64, color: Colors.grey),
+                                    Icon(Icons.cloud_off,
+                                        size: 64, color: Colors.grey),
                                     SizedBox(height: 16),
                                     Text(
                                       'No decks found on Firebase',
@@ -325,9 +332,11 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                             : _filteredDecks.isEmpty
                                 ? Center(
                                     child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
-                                        Icon(Icons.search_off, size: 64, color: Colors.grey),
+                                        Icon(Icons.search_off,
+                                            size: 64, color: Colors.grey),
                                         SizedBox(height: 16),
                                         Text(
                                           'No decks match your search',
@@ -342,143 +351,201 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                                       itemCount: _filteredDecks.length,
                                       itemBuilder: (context, index) {
                                         final deck = _filteredDecks[index];
-                                    final IconData iconData = IconMapping.getIconFromKey(deck.icon);
-                                    
-                                    return Dismissible(
-                                      key: Key(deck.id),
-                                      direction: DismissDirection.endToStart,
-                                      background: Container(
-                                        alignment: Alignment.centerRight,
-                                        padding: EdgeInsets.only(right: 20.0),
-                                        color: Colors.red,
-                                        child: Icon(
-                                          Icons.delete,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      confirmDismiss: (direction) async {
-                                        return await showDialog(
-                                          context: context,
-                                          builder: (context) => AlertDialog(
-                                            title: Text('Delete Deck from Firebase'),
-                                            content: Text('Are you sure you want to delete the deck "${deck.name}" from the Database? This will remove it for all users and cannot be undone.'),
-                                            actions: [
-                                              TextButton(
-                                                onPressed: () => Navigator.pop(context, false),
-                                                child: Text('Cancel'),
-                                              ),
-                                              ElevatedButton(
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: Colors.blueGrey.shade700,
-                                                  foregroundColor: Colors.white,
-                                                ),
-                                                onPressed: () => Navigator.pop(context, true),
-                                                child: Text('Delete'),
-                                              ),
-                                            ],
+                                        final IconData iconData =
+                                            IconMapping.getIconFromKey(
+                                                deck.icon);
+
+                                        return Dismissible(
+                                          key: Key(deck.id),
+                                          direction:
+                                              DismissDirection.endToStart,
+                                          background: Container(
+                                            alignment: Alignment.centerRight,
+                                            padding:
+                                                EdgeInsets.only(right: 20.0),
+                                            color: Colors.red,
+                                            child: Icon(
+                                              Icons.delete,
+                                              color: Colors.white,
+                                            ),
                                           ),
-                                        );
-                                      },
-                                      onDismissed: (direction) {
-                                        _processAction(
-                                          actionName: 'deck deletion from Firebase',
-                                          action: () => _firebaseService.deleteCategoryFromFirebase(deck.id),
-                                          successMessage: 'Deck "${deck.name}" deleted from Firebase successfully',
-                                          errorMessage: 'Failed to delete deck "${deck.name}" from Firebase',
-                                        );
-                                        
-                                        // Optimistically remove from the list
-                                        setState(() {
-                                          _firebaseDecks.removeWhere((d) => d.id == deck.id);
-                                        });
-                                      },
-                                      child: Card(
-                                        margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                        child: ListTile(
-                                          leading: IconMapping.isFontAwesomeIcon(iconData)
-                                            ? FaIcon(iconData, color: Colors.blue.shade700, size: 32)
-                                            : Icon(iconData, color: Colors.blue.shade700, size: 32),
-                                          title: Text(
-                                            deck.name,
-                                            style: TextStyle(fontWeight: FontWeight.bold),
-                                          ),
-                                          subtitle: Text(
-                                            'Last updated: ${_formatDate(deck.lastUpdated)}',
-                                            style: TextStyle(fontSize: 12),
-                                          ),
-                                          trailing: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              IconButton(
-                                                icon: Icon(Icons.edit, color: Colors.blue.shade700),
-                                                onPressed: _isProcessing ? null : () {
-                                                  Navigator.push(
-                                                    context,
-                                                    MaterialPageRoute(
-                                                      builder: (context) => DeckEditorScreen(
-                                                        deckId: deck.id,
-                                                        deckName: deck.name,
-                                                        isNewDeck: false,
-                                                        onSaveCallback: () {
-                                                          // Refresh both screens when saving
-                                                          _loadFirebaseCategories();
-                                                          widget.refreshHomeTab();
-                                                        },
-                                                      ),
+                                          confirmDismiss: (direction) async {
+                                            return await showDialog(
+                                              context: context,
+                                              builder: (context) => AlertDialog(
+                                                title: Text(
+                                                    'Delete Deck from Firebase'),
+                                                content: Text(
+                                                    'Are you sure you want to delete the deck "${deck.name}" from the Database? This will remove it for all users and cannot be undone.'),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(
+                                                            context, false),
+                                                    child: Text('Cancel'),
+                                                  ),
+                                                  ElevatedButton(
+                                                    style: ElevatedButton
+                                                        .styleFrom(
+                                                      backgroundColor: Colors
+                                                          .blueGrey.shade700,
+                                                      foregroundColor:
+                                                          Colors.white,
                                                     ),
-                                                  );
-                                                },
+                                                    onPressed: () =>
+                                                        Navigator.pop(
+                                                            context, true),
+                                                    child: Text('Delete'),
+                                                  ),
+                                                ],
                                               ),
-                                              IconButton(
-                                                icon: Icon(Icons.delete, color: Colors.blueGrey.shade400),
-                                                onPressed: _isProcessing ? null : () {
-                                                  showDialog(
-                                                    context: context,
-                                                    builder: (context) => AlertDialog(
-                                                      title: Text('Delete Deck from Firebase'),
-                                                      content: Text('Are you sure you want to delete the deck "${deck.name}" from Firebase? This will remove it for all users and cannot be undone.'),
-                                                      actions: [
-                                                        TextButton(
-                                                          onPressed: () {
-                                                            Navigator.pop(context);
-                                                          },
-                                                          child: Text('Cancel'),
-                                                        ),
-                                                        ElevatedButton(
-                                                          style: ElevatedButton.styleFrom(
-                                                            backgroundColor: Colors.red,
-                                                            foregroundColor: Colors.white,
-                                                          ),
-                                                          onPressed: () {
-                                                            Navigator.pop(context);
-                                                            
-                                                            // Optimistically remove from the list
-                                                            setState(() {
-                                                              _firebaseDecks.remove(deck);
-                                                            });
-                                                            
-                                                            _processAction(
-                                                              actionName: 'deck deletion from Firebase',
-                                                              action: () => _firebaseService.deleteCategoryFromFirebase(deck.id),
-                                                              successMessage: 'Deck "${deck.name}" deleted from Firebase successfully',
-                                                              errorMessage: 'Failed to delete deck "${deck.name}" from Firebase',
+                                            );
+                                          },
+                                          onDismissed: (direction) {
+                                            _processAction(
+                                              actionName:
+                                                  'deck deletion from Firebase',
+                                              action: () => _firebaseService
+                                                  .deleteCategoryFromFirebase(
+                                                      deck.id),
+                                              successMessage:
+                                                  'Deck "${deck.name}" deleted from Firebase successfully',
+                                              errorMessage:
+                                                  'Failed to delete deck "${deck.name}" from Firebase',
+                                            );
+
+                                            // Optimistically remove from the list
+                                            setState(() {
+                                              _firebaseDecks.removeWhere(
+                                                  (d) => d.id == deck.id);
+                                            });
+                                          },
+                                          child: Card(
+                                            margin: EdgeInsets.symmetric(
+                                                horizontal: 16, vertical: 8),
+                                            child: ListTile(
+                                              leading: Icon(iconData,
+                                                  color: Colors.blue.shade700,
+                                                  size: 32),
+                                              title: Text(
+                                                deck.name,
+                                                style: TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.bold),
+                                              ),
+                                              subtitle: Text(
+                                                'Last updated: ${_formatDate(deck.lastUpdated)}',
+                                                style: TextStyle(fontSize: 12),
+                                              ),
+                                              trailing: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  IconButton(
+                                                    icon: Icon(Icons.edit,
+                                                        color: Colors
+                                                            .blue.shade700),
+                                                    onPressed: _isProcessing
+                                                        ? null
+                                                        : () {
+                                                            Navigator.push(
+                                                              context,
+                                                              MaterialPageRoute(
+                                                                builder:
+                                                                    (context) =>
+                                                                        DeckEditorScreen(
+                                                                  deckId:
+                                                                      deck.id,
+                                                                  deckName:
+                                                                      deck.name,
+                                                                  isNewDeck:
+                                                                      false,
+                                                                  onSaveCallback:
+                                                                      () {
+                                                                    // Refresh both screens when saving
+                                                                    _loadFirebaseCategories();
+                                                                    widget
+                                                                        .refreshHomeTab();
+                                                                  },
+                                                                ),
+                                                              ),
                                                             );
                                                           },
-                                                          child: Text('Delete'),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  );
-                                                },
+                                                  ),
+                                                  IconButton(
+                                                    icon: Icon(Icons.delete,
+                                                        color: Colors
+                                                            .blueGrey.shade400),
+                                                    onPressed: _isProcessing
+                                                        ? null
+                                                        : () {
+                                                            showDialog(
+                                                              context: context,
+                                                              builder:
+                                                                  (context) =>
+                                                                      AlertDialog(
+                                                                title: Text(
+                                                                    'Delete Deck from Firebase'),
+                                                                content: Text(
+                                                                    'Are you sure you want to delete the deck "${deck.name}" from Firebase? This will remove it for all users and cannot be undone.'),
+                                                                actions: [
+                                                                  TextButton(
+                                                                    onPressed:
+                                                                        () {
+                                                                      Navigator.pop(
+                                                                          context);
+                                                                    },
+                                                                    child: Text(
+                                                                        'Cancel'),
+                                                                  ),
+                                                                  ElevatedButton(
+                                                                    style: ElevatedButton
+                                                                        .styleFrom(
+                                                                      backgroundColor:
+                                                                          Colors
+                                                                              .red,
+                                                                      foregroundColor:
+                                                                          Colors
+                                                                              .white,
+                                                                    ),
+                                                                    onPressed:
+                                                                        () {
+                                                                      Navigator.pop(
+                                                                          context);
+
+                                                                      // Optimistically remove from the list
+                                                                      setState(
+                                                                          () {
+                                                                        _firebaseDecks
+                                                                            .remove(deck);
+                                                                      });
+
+                                                                      _processAction(
+                                                                        actionName:
+                                                                            'deck deletion from Firebase',
+                                                                        action: () =>
+                                                                            _firebaseService.deleteCategoryFromFirebase(deck.id),
+                                                                        successMessage:
+                                                                            'Deck "${deck.name}" deleted from Firebase successfully',
+                                                                        errorMessage:
+                                                                            'Failed to delete deck "${deck.name}" from Firebase',
+                                                                      );
+                                                                    },
+                                                                    child: Text(
+                                                                        'Delete'),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                            );
+                                                          },
+                                                  ),
+                                                ],
                                               ),
-                                            ],
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
+                                        );
+                                      },
+                                    ),
+                                  ),
                       ),
                     ],
                   ),
@@ -486,7 +553,7 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
           // Overlay a loading indicator when processing
           if (_isProcessing)
             Container(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               child: Center(
                 child: Card(
                   elevation: 8,
@@ -502,7 +569,8 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                         SizedBox(height: 16),
                         Text(
                           'Processing...',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -514,7 +582,7 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
       ),
     );
   }
-  
+
   String _formatDate(int timestamp) {
     final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

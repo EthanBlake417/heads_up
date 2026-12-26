@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/models/word_model.dart';
 import 'package:uuid/uuid.dart';
@@ -7,10 +6,10 @@ import 'package:guess_it/utils/icon_mapping.dart'; // Import the icon mapping ut
 import 'package:guess_it/repositories/category_repository.dart';
 
 class AIDeckGenerator extends StatefulWidget {
-  const AIDeckGenerator({Key? key}) : super(key: key);
+  const AIDeckGenerator({super.key});
 
   @override
-  _AIDeckGeneratorState createState() => _AIDeckGeneratorState();
+  State<AIDeckGenerator> createState() => _AIDeckGeneratorState();
 }
 
 class _AIDeckGeneratorState extends State<AIDeckGenerator> {
@@ -18,7 +17,7 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
   final _customWordController = TextEditingController();
   final _wordListController = TextEditingController();
   final _uuid = Uuid();
-  
+
   String _categoryName = '';
   IconData _selectedIcon = Icons.category;
   List<String> _generatedWords = [];
@@ -26,7 +25,7 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
   bool _isLoading = false;
   bool _isProcessing = false;
   String _customWord = '';
-  
+
   // Use the icon mapping utility instead of defining our own map
   Map<String, IconData> get _availableIcons => IconMapping.availableIcons;
 
@@ -62,11 +61,11 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
     // Step 1: Create category and paste word list
     if (_generatedWords.isEmpty) {
       return _buildStep1();
-    } 
+    }
     // Step 2: Review and select words
     else if (!_isProcessing) {
       return _buildStep2();
-    } 
+    }
     // Step 3: Saving progress
     else {
       return _buildStep3();
@@ -140,9 +139,11 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
                         ),
                         itemCount: _availableIcons.length,
                         itemBuilder: (context, index) {
-                          final iconName = _availableIcons.keys.elementAt(index);
-                          final iconData = _availableIcons.values.elementAt(index);
-                          
+                          final iconName =
+                              _availableIcons.keys.elementAt(index);
+                          final iconData =
+                              _availableIcons.values.elementAt(index);
+
                           return GestureDetector(
                             onTap: () {
                               setState(() {
@@ -151,31 +152,24 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
                             },
                             child: Container(
                               decoration: BoxDecoration(
-                                color: _selectedIcon == iconData 
-                                    ? Colors.blue.shade100 
+                                color: _selectedIcon == iconData
+                                    ? Colors.blue.shade100
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(
-                                  color: _selectedIcon == iconData 
-                                      ? Colors.blue.shade700 
+                                  color: _selectedIcon == iconData
+                                      ? Colors.blue.shade700
                                       : Colors.transparent,
                                 ),
                               ),
                               child: Tooltip(
                                 message: iconName,
-                                child: IconMapping.isFontAwesomeIcon(iconData)
-                                    ? FaIcon(
-                                        iconData,
-                                        color: _selectedIcon == iconData 
-                                            ? Colors.blue.shade700 
-                                            : Colors.grey.shade700,
-                                      )
-                                    : Icon(
-                                        iconData,
-                                        color: _selectedIcon == iconData 
-                                            ? Colors.blue.shade700 
-                                            : Colors.grey.shade700,
-                                      ),
+                                child: Icon(
+                                  iconData,
+                                  color: _selectedIcon == iconData
+                                      ? Colors.blue.shade700
+                                      : Colors.grey.shade700,
+                                ),
                               ),
                             ),
                           );
@@ -214,7 +208,8 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
                     TextFormField(
                       controller: _wordListController,
                       decoration: InputDecoration(
-                        hintText: 'Example:\nWord 1\nWord 2\nWord 3\n\nor: Word 1, Word 2, Word 3',
+                        hintText:
+                            'Example:\nWord 1\nWord 2\nWord 3\n\nor: Word 1, Word 2, Word 3',
                         border: OutlineInputBorder(),
                         alignLabelWithHint: true,
                       ),
@@ -312,9 +307,7 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      IconMapping.isFontAwesomeIcon(_selectedIcon)
-                          ? FaIcon(_selectedIcon, color: Colors.blue.shade700)
-                          : Icon(_selectedIcon, color: Colors.blue.shade700),
+                      Icon(_selectedIcon, color: Colors.blue.shade700),
                       SizedBox(width: 8),
                       Text(
                         _categoryName,
@@ -369,7 +362,8 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
                           decoration: InputDecoration(
                             labelText: 'Add your own word',
                             border: OutlineInputBorder(),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            contentPadding: EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
                           ),
                           onChanged: (value) {
                             _customWord = value.trim();
@@ -399,14 +393,15 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
             itemBuilder: (context, index) {
               final word = _generatedWords[index];
               final isSelected = _selectedWords.contains(word);
-              
+
               return Card(
                 elevation: 2,
                 margin: const EdgeInsets.only(bottom: 8),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                   side: BorderSide(
-                    color: isSelected ? Colors.blue.shade700 : Colors.transparent,
+                    color:
+                        isSelected ? Colors.blue.shade700 : Colors.transparent,
                     width: 2,
                   ),
                 ),
@@ -414,7 +409,8 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
                   title: Text(
                     word,
                     style: TextStyle(
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
                   value: isSelected,
@@ -430,7 +426,8 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
                   activeColor: Colors.blue.shade700,
                   // Add a delete button for custom words
                   secondary: IconButton(
-                    icon: Icon(Icons.delete_outline, color: Colors.blueGrey.shade400),
+                    icon: Icon(Icons.delete_outline,
+                        color: Colors.blueGrey.shade400),
                     onPressed: () {
                       setState(() {
                         _generatedWords.remove(word);
@@ -514,17 +511,17 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
     if (!_formKey.currentState!.validate()) {
       return;
     }
-    
+
     _formKey.currentState!.save();
-    
+
     setState(() {
       _isLoading = true;
     });
-    
+
     try {
       final wordListText = _wordListController.text.trim();
       List<String> words = [];
-      
+
       // Try parsing as one-word-per-line first
       if (wordListText.contains('\n')) {
         words = wordListText
@@ -532,7 +529,7 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
             .where((line) => line.trim().isNotEmpty)
             .map((line) => line.trim())
             .toList();
-      } 
+      }
       // If that doesn't yield much, try comma-separated
       else if (words.length < 2 && wordListText.contains(',')) {
         words = wordListText
@@ -568,40 +565,42 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
               .toList();
         }
       }
-      
+
       // Clean up and deduplicate the words
       words = words
-          .where((word) => word.trim().length > 1) // Ensure words are at least 2 characters
+          .where((word) =>
+              word.trim().length > 1) // Ensure words are at least 2 characters
           .map((word) => word.trim())
           .toSet() // Remove duplicates
           .toList();
-      
+
       // Sort alphabetically for easier browsing
       words.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-      
+
       setState(() {
         _generatedWords = words;
         _selectedWords = List.from(words); // Pre-select all by default
         _isLoading = false;
       });
-      
+
       if (words.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('No valid words found in the text. Please try again with a different format.'),
+            content: Text(
+                'No valid words found in the text. Please try again with a different format.'),
             backgroundColor: Colors.orange,
           ),
         );
       }
-      
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error processing the word list. Please try a different format.'),
+          content: Text(
+              'Error processing the word list. Please try a different format.'),
           backgroundColor: Colors.red,
         ),
       );
-      
+
       setState(() {
         _isLoading = false;
       });
@@ -609,85 +608,88 @@ class _AIDeckGeneratorState extends State<AIDeckGenerator> {
   }
 
 // Modified _saveCategory method for AIDeckGenerator
-Future<void> _saveCategory() async {
-  if (_selectedWords.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Please select at least one word'),
-        backgroundColor: Colors.orange,
-      ),
-    );
-    return;
-  }
-  
-  setState(() {
-    _isProcessing = true;
-  });
-  
-  try {
-    final categoryId = _uuid.v4();
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    
-    // Map icon to its string representation using the utility
-    String iconName = 'category'; // Default
-    
-    // Find the selected icon in the available icons map
-    for (var entry in _availableIcons.entries) {
-      if (entry.value == _selectedIcon) {
-        // Convert display name to storage key
-        iconName = IconMapping.displayNameToKey(entry.key);
-        break;
-      }
+  Future<void> _saveCategory() async {
+    if (_selectedWords.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Please select at least one word'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
     }
-    
-    // Create the category model
-    final category = CategoryModel(
-      id: categoryId,
-      name: _categoryName,
-      icon: iconName,
-      lastUpdated: timestamp,
-    );
-    
-    final wordModels = _selectedWords.map((word) => WordModel(
-      id: _uuid.v4(),
-      categoryId: categoryId,
-      word: word,
-    )).toList();
-    
-    // Saves on the device (marked custom so sync keeps it); uploads too in admin mode.
-    await CategoryRepository().saveCustomDeck(category, wordModels);
-    
-    // Show success message
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Deck "$_categoryName" created successfully with ${_selectedWords.length} words'),
-        backgroundColor: Colors.green,
-        duration: Duration(seconds: 3),
-      ),
-    );
-    
-    // Reset the state before navigating
-    setState(() {
-      _isProcessing = false;
-      _generatedWords = [];
-      _selectedWords = [];
-      _wordListController.clear();
-    });
-    
-    await Future.delayed(Duration(milliseconds: 50));
 
-  } catch (e) {
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Error creating deck: $e'),
-        backgroundColor: Colors.red,
-      ),
-    );
-    
     setState(() {
-      _isProcessing = false;
+      _isProcessing = true;
     });
+
+    try {
+      final categoryId = _uuid.v4();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+
+      // Map icon to its string representation using the utility
+      String iconName = 'category'; // Default
+
+      // Find the selected icon in the available icons map
+      for (var entry in _availableIcons.entries) {
+        if (entry.value == _selectedIcon) {
+          // Convert display name to storage key
+          iconName = IconMapping.displayNameToKey(entry.key);
+          break;
+        }
+      }
+
+      // Create the category model
+      final category = CategoryModel(
+        id: categoryId,
+        name: _categoryName,
+        icon: iconName,
+        lastUpdated: timestamp,
+      );
+
+      final wordModels = _selectedWords
+          .map((word) => WordModel(
+                id: _uuid.v4(),
+                categoryId: categoryId,
+                word: word,
+              ))
+          .toList();
+
+      // Saves on the device (marked custom so sync keeps it); uploads too in admin mode.
+      await CategoryRepository().saveCustomDeck(category, wordModels);
+      if (!mounted) return;
+
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              'Deck "$_categoryName" created successfully with ${_selectedWords.length} words'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 3),
+        ),
+      );
+
+      // Reset the state before navigating
+      setState(() {
+        _isProcessing = false;
+        _generatedWords = [];
+        _selectedWords = [];
+        _wordListController.clear();
+      });
+
+      await Future.delayed(Duration(milliseconds: 50));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error creating deck: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+
+      setState(() {
+        _isProcessing = false;
+      });
+    }
   }
-}
 }

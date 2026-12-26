@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/models/deck_entry.dart';
 import 'package:guess_it/repositories/category_repository.dart';
@@ -92,7 +92,9 @@ class _HomePageState extends State<HomePage> {
       ];
 
       if (savedOrder.isNotEmpty) {
-        final orderMap = <String, int>{for (var i = 0; i < savedOrder.length; i++) savedOrder[i]: i};
+        final orderMap = <String, int>{
+          for (var i = 0; i < savedOrder.length; i++) savedOrder[i]: i
+        };
         decks.sort((a, b) {
           final aIdx = orderMap[a.id] ?? savedOrder.length;
           final bIdx = orderMap[b.id] ?? savedOrder.length;
@@ -140,7 +142,8 @@ class _HomePageState extends State<HomePage> {
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              final deleted = await _categoryRepository.deleteLocalOnly(deck.id);
+              final deleted =
+                  await _categoryRepository.deleteLocalOnly(deck.id);
               if (deleted && mounted) {
                 widget.refreshStoreTab?.call();
                 _loadCategories();
@@ -199,8 +202,9 @@ class _HomePageState extends State<HomePage> {
                   width: itemWidth,
                   height: itemHeight,
                   child: DragTarget<int>(
-                    onWillAccept: (data) => data != null && data != index,
-                    onAccept: (fromIndex) => _onItemDrop(fromIndex, index),
+                    onWillAcceptWithDetails: (details) => details.data != index,
+                    onAcceptWithDetails: (details) =>
+                        _onItemDrop(details.data, index),
                     builder: (ctx, candidateData, _) {
                       final isHovered = candidateData.isNotEmpty;
                       return LongPressDraggable<int>(
@@ -239,7 +243,8 @@ class _HomePageState extends State<HomePage> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(14),
                             border: isHovered
-                                ? Border.all(color: Colors.blue.shade400, width: 2)
+                                ? Border.all(
+                                    color: Colors.blue.shade400, width: 2)
                                 : null,
                           ),
                           child: SimpleDeckCard(
@@ -268,8 +273,10 @@ class _HomePageState extends State<HomePage> {
         curve: Curves.easeOut,
         height: _isDragging ? 96 : 0,
         child: DragTarget<int>(
-          onWillAccept: (index) => index != null && !_decks[index].isAllCategories,
-          onAccept: (index) => _showDeleteDialog(context, _decks[index]),
+          onWillAcceptWithDetails: (details) =>
+              !_decks[details.data].isAllCategories,
+          onAcceptWithDetails: (details) =>
+              _showDeleteDialog(context, _decks[details.data]),
           builder: (ctx, candidateData, _) {
             final isHovered = candidateData.isNotEmpty;
             return Container(
@@ -277,11 +284,13 @@ class _HomePageState extends State<HomePage> {
               margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               decoration: BoxDecoration(
                 color: isHovered
-                    ? Colors.red.shade100.withOpacity(0.9)
-                    : Colors.white.withOpacity(0.25),
+                    ? Colors.red.shade100.withValues(alpha: 0.9)
+                    : Colors.white.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isHovered ? Colors.red.shade400 : Colors.white.withOpacity(0.6),
+                  color: isHovered
+                      ? Colors.red.shade400
+                      : Colors.white.withValues(alpha: 0.6),
                   width: 2,
                 ),
               ),
@@ -291,14 +300,18 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     Icon(
                       isHovered ? Icons.delete : Icons.delete_outline,
-                      color: isHovered ? Colors.red.shade700 : Colors.white.withOpacity(0.85),
+                      color: isHovered
+                          ? Colors.red.shade700
+                          : Colors.white.withValues(alpha: 0.85),
                       size: 28,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Drop here to remove',
                       style: TextStyle(
-                        color: isHovered ? Colors.red.shade700 : Colors.white.withOpacity(0.85),
+                        color: isHovered
+                            ? Colors.red.shade700
+                            : Colors.white.withValues(alpha: 0.85),
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                       ),
@@ -355,12 +368,14 @@ class _HomePageState extends State<HomePage> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           filled: true,
-                          fillColor: Colors.white.withOpacity(0.9),
+                          fillColor: Colors.white.withValues(alpha: 0.9),
                         ),
-                        onChanged: (value) => setState(() => _searchQuery = value),
+                        onChanged: (value) =>
+                            setState(() => _searchQuery = value),
                       ),
                     ),
-                  if (_decks.length <= 1 && InitializationService.isSyncing.value)
+                  if (_decks.length <= 1 &&
+                      InitializationService.isSyncing.value)
                     const Padding(
                       padding: EdgeInsets.all(16),
                       child: Row(
@@ -377,21 +392,25 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   Expanded(
-                    child: (_searchQuery.isNotEmpty && _filteredDecks.length == 1)
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.search_off, size: 64, color: Colors.grey.shade400),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'No decks match your search',
-                                  style: TextStyle(fontSize: 18, color: Colors.grey.shade600),
+                    child:
+                        (_searchQuery.isNotEmpty && _filteredDecks.length == 1)
+                            ? Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.search_off,
+                                        size: 64, color: Colors.grey.shade400),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      'No decks match your search',
+                                      style: TextStyle(
+                                          fontSize: 18,
+                                          color: Colors.grey.shade600),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          )
-                        : _buildGrid(),
+                              )
+                            : _buildGrid(),
                   ),
                   _buildTrashZone(context),
                 ],
@@ -400,4 +419,3 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
-

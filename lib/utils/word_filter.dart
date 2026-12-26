@@ -57,7 +57,9 @@ class WordFilter {
 
   // Only substring-match terms that have near-zero false positives
   static const Set<String> _substringBlocklist = {
-    'nigger', 'nigga', 'pedophil',
+    'nigger',
+    'nigga',
+    'pedophil',
   };
 
   static bool isInappropriate(String word) {

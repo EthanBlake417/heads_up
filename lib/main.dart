@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:guess_it/screens/main_tab_screen.dart';
 import 'package:guess_it/services/initialization_service.dart';
+import 'package:guess_it/utils/error_reporter.dart';
 import 'package:guess_it/utils/used_words_store.dart';
 
 void main() async {
@@ -13,6 +14,7 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    await ErrorReporter.init();
   } catch (e) {
     debugPrint('Firebase.initializeApp failed: $e');
   }

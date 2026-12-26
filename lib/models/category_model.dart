@@ -48,7 +48,8 @@ class CategoryModel {
     );
   }
 
-  factory CategoryModel.fromFirestore(Map<String, dynamic> map, String documentId) {
+  factory CategoryModel.fromFirestore(
+      Map<String, dynamic> map, String documentId) {
     return CategoryModel(
       id: documentId,
       name: map['name'] ?? '',

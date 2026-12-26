@@ -32,12 +32,14 @@ void main() {
       expect(d.update(-2.0, at(confirmMs + 50)), TiltAction.none);
     });
 
-    test('readings between trigger and reset thresholds keep the hold going', () {
+    test('readings between trigger and reset thresholds keep the hold going',
+        () {
       d.update(-9.5, at(0));
       expect(d.update(-6.0, at(confirmMs)), TiltAction.correct);
     });
 
-    test('action fires once, then next word only after returning to neutral', () {
+    test('action fires once, then next word only after returning to neutral',
+        () {
       d.update(-9.5, at(0));
       expect(d.update(-9.5, at(confirmMs)), TiltAction.correct);
       expect(d.update(-9.5, at(confirmMs + 100)), TiltAction.none);

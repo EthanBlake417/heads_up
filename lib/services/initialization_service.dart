@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:guess_it/repositories/category_repository.dart';
+import 'package:guess_it/utils/error_reporter.dart';
 
 /// Gets decks onto the device. Runs in the background after the app is shown.
 class InitializationService {
@@ -25,8 +26,8 @@ class InitializationService {
       } else if (await _categoryRepository.shouldSyncData()) {
         await _categoryRepository.syncData();
       }
-    } catch (e) {
-      debugPrint('InitializationService.initialize error: $e');
+    } catch (e, st) {
+      ErrorReporter.report(e, st, reason: 'InitializationService.initialize');
       try {
         if (!await _categoryRepository.hasInitialData()) {
           await _categoryRepository.loadInitialData();

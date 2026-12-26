@@ -1,5 +1,5 @@
 // lib/utils/icon_mapping.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class IconMapping {
@@ -26,9 +26,9 @@ class IconMapping {
     'Video Games': Icons.gamepad,
     'Nature': Icons.nature,
     'Fashion': Icons.shopping_bag,
-    'Disney': FontAwesomeIcons.crown,
+    'Disney': FontAwesomeIcons.crown.data,
     'Board Games': Icons.casino,
-    'Fantasy': FontAwesomeIcons.dragon,
+    'Fantasy': FontAwesomeIcons.dragon.data,
     'Religion': Icons.church,
     'Theater': Icons.theater_comedy,
     'Characters': Icons.face,
@@ -47,7 +47,7 @@ class IconMapping {
     'Furniture': Icons.chair,
     'Colors': Icons.color_lens,
     'Instruments': Icons.piano,
-    'Ocean': FontAwesomeIcons.water,
+    'Ocean': FontAwesomeIcons.water.data,
     'Computer': Icons.computer,
     'Photography': Icons.camera_alt,
     'Party': Icons.celebration,
@@ -56,7 +56,7 @@ class IconMapping {
     'Comedy': Icons.sentiment_very_satisfied,
     'Drama': Icons.theaters,
     'Mystery': Icons.search,
-    'Horror': FontAwesomeIcons.ghost,
+    'Horror': FontAwesomeIcons.ghost.data,
   };
 
   // Pre-computed reverse lookup: storage key -> icon (e.g. "tv_shows" -> Icons.tv)
@@ -72,7 +72,8 @@ class IconMapping {
   static String keyToDisplayName(String key) {
     return key
         .split('_')
-        .map((word) => word.isNotEmpty ? word[0].toUpperCase() + word.substring(1) : '')
+        .map((word) =>
+            word.isNotEmpty ? word[0].toUpperCase() + word.substring(1) : '')
         .join(' ');
   }
 
@@ -92,11 +93,11 @@ class IconMapping {
 
     return Icons.category;
   }
-  
+
   // Check if an icon is a FontAwesome icon
   static bool isFontAwesomeIcon(IconData icon) {
-    return icon.fontFamily == 'FontAwesomeSolid' || 
-           icon.fontFamily == 'FontAwesomeRegular' || 
-           icon.fontFamily == 'FontAwesomeBrands';
+    return icon.fontFamily == 'FontAwesomeSolid' ||
+        icon.fontFamily == 'FontAwesomeRegular' ||
+        icon.fontFamily == 'FontAwesomeBrands';
   }
 }

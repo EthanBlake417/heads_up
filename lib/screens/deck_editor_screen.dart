@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/services/firebase_service.dart';
 import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/models/word_model.dart';
 import 'package:guess_it/utils/icon_mapping.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 class DeckEditorScreen extends StatefulWidget {
@@ -14,15 +13,15 @@ class DeckEditorScreen extends StatefulWidget {
   final VoidCallback? onSaveCallback;
 
   const DeckEditorScreen({
-    Key? key, 
-    required this.deckId, 
-    required this.deckName, 
+    super.key,
+    required this.deckId,
+    required this.deckName,
     this.isNewDeck = false,
     this.onSaveCallback,
-  }) : super(key: key);
+  });
 
   @override
-  _DeckEditorScreenState createState() => _DeckEditorScreenState();
+  State<DeckEditorScreen> createState() => _DeckEditorScreenState();
 }
 
 class _DeckEditorScreenState extends State<DeckEditorScreen> {
@@ -31,28 +30,28 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
   final TextEditingController _wordController = TextEditingController();
   final TextEditingController _bulkWordController = TextEditingController();
   final _uuid = Uuid();
-  
+
   List<String> _words = [];
   bool _isLoading = true;
   bool _isSaving = false;
   String _statusMessage = '';
   String _selectedIcon = 'category'; // Default icon key
   IconData _iconData = Icons.category; // Default icon
-  
+
   bool _showBulkImport = false;
-  
+
   @override
   void initState() {
     super.initState();
     _loadWords();
   }
-  
+
   void _loadWords() async {
     setState(() {
       _isLoading = true;
       _statusMessage = 'Loading words...';
     });
-    
+
     if (!widget.isNewDeck) {
       try {
         // For existing decks, load data directly from Firebase
@@ -65,15 +64,16 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
           });
           return;
         }
-        
+
         // Set the icon from the category
         _selectedIcon = category.icon;
         _iconData = IconMapping.getIconFromKey(_selectedIcon);
-        
+
         // Load words directly from Firebase
-        final wordModels = await _firebaseService.getWordsForCategory(widget.deckId);
+        final wordModels =
+            await _firebaseService.getWordsForCategory(widget.deckId);
         final wordsList = wordModels.map((w) => w.word).toList();
-        
+
         if (mounted) {
           setState(() {
             _words = wordsList;
@@ -82,17 +82,17 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
           });
         }
       } catch (e) {
-        
         if (mounted) {
           setState(() {
             _isLoading = false;
             _words = [];
             _statusMessage = 'Error: ${e.toString()}';
           });
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error loading words from Firebase: ${e.toString()}'),
+              content:
+                  Text('Error loading words from Firebase: ${e.toString()}'),
               backgroundColor: Colors.red,
             ),
           );
@@ -106,7 +106,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
       });
     }
   }
-  
+
   void _addWord() {
     final word = _wordController.text.trim();
     if (word.isNotEmpty) {
@@ -126,20 +126,20 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
       });
     }
   }
-  
+
   void _removeWord(String word) {
     setState(() {
       _words.remove(word);
     });
   }
-  
+
   // Process bulk word import
   void _processBulkWords() {
     final wordListText = _bulkWordController.text.trim();
     if (wordListText.isEmpty) return;
-    
+
     List<String> newWords = [];
-    
+
     // Try parsing as one-word-per-line first
     if (wordListText.contains('\n')) {
       newWords = wordListText
@@ -147,7 +147,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
           .where((line) => line.trim().isNotEmpty)
           .map((line) => line.trim())
           .toList();
-    } 
+    }
     // If that doesn't yield much, try comma-separated
     else if (wordListText.contains(',')) {
       newWords = wordListText
@@ -172,12 +172,13 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
           .map((word) => word.trim())
           .toList();
     }
-    
+
     // Clean up and deduplicate the words
     newWords = newWords
-        .where((word) => word.trim().length > 1) // Ensure words are at least 2 characters
+        .where((word) =>
+            word.trim().length > 1) // Ensure words are at least 2 characters
         .toList();
-    
+
     // Add new words and remove duplicates
     setState(() {
       for (var word in newWords) {
@@ -185,13 +186,13 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
           _words.add(word);
         }
       }
-      
+
       // Clear the bulk input
       _bulkWordController.clear();
       // Hide the bulk input after processing
       _showBulkImport = false;
     });
-    
+
     // Show success message
     if (newWords.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -209,24 +210,23 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
       );
     }
   }
-  
+
   Future<void> _saveDeck() async {
     if (_words.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Please add at least one word to the deck'))
-      );
+          SnackBar(content: Text('Please add at least one word to the deck')));
       return;
     }
-    
+
     setState(() {
       _isSaving = true;
       _statusMessage = 'Saving deck to Firebase...';
     });
-    
+
     try {
       // Generate a valid category ID
       final String categoryId = widget.isNewDeck ? _uuid.v4() : widget.deckId;
-      
+
       // Create or update the category
       final CategoryModel category = CategoryModel(
         id: categoryId,
@@ -234,41 +234,43 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
         icon: _selectedIcon,
         lastUpdated: DateTime.now().millisecondsSinceEpoch,
       );
-      
+
       // Create word models for all words
-      final List<WordModel> wordModels = _words.map((word) => WordModel(
-        id: _uuid.v4(),
-        categoryId: categoryId,
-        word: word,
-      )).toList();
-      
+      final List<WordModel> wordModels = _words
+          .map((word) => WordModel(
+                id: _uuid.v4(),
+                categoryId: categoryId,
+                word: word,
+              ))
+          .toList();
+
       // First try to save to Firebase
-      final success = await _firebaseService.saveCategoryToFirebase(category, wordModels);
-      
+      final success =
+          await _firebaseService.saveCategoryToFirebase(category, wordModels);
+
       if (success) {
         // If Firebase succeeds, save locally
-        await _categoryRepository.saveCustomDeck(category, wordModels, alreadyUploaded: true);
-        
+        await _categoryRepository.saveCustomDeck(category, wordModels,
+            alreadyUploaded: true);
+
         if (mounted) {
           // Show success message
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Deck saved successfully!'),
-              backgroundColor: Colors.green,
-            )
-          );
-          
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Deck saved successfully!'),
+            backgroundColor: Colors.green,
+          ));
+
           // Set state to not saving before callbacks
           setState(() {
             _isSaving = false;
             _statusMessage = '';
           });
-          
+
           // Call the callback if provided
           if (widget.onSaveCallback != null) {
             widget.onSaveCallback!();
           }
-          
+
           // IMPORTANT: To prevent black screen, handle navigation correctly
           // Use a post-frame callback to ensure the state update is processed
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -284,42 +286,38 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
             _isSaving = false;
             _statusMessage = '';
           });
-          
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error saving to Firebase. Please try again.'),
-              backgroundColor: Colors.red,
-            )
-          );
+
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Error saving to Firebase. Please try again.'),
+            backgroundColor: Colors.red,
+          ));
         }
       }
     } catch (e) {
-      
       // Only update state if still mounted
       if (mounted) {
         setState(() {
           _isSaving = false;
           _statusMessage = '';
         });
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error saving deck: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          )
-        );
+
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Error saving deck: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ));
       }
     }
   }
-  
+
   void _showIconPicker() {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Choose an Icon'),
-        content: Container(
+        content: SizedBox(
           width: double.maxFinite,
-          height: MediaQuery.of(context).size.height * 0.6, // Set a fixed height
+          height:
+              MediaQuery.of(context).size.height * 0.6, // Set a fixed height
           child: GridView.builder(
             shrinkWrap: true,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -331,11 +329,12 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
             itemCount: IconMapping.availableIcons.length,
             itemBuilder: (context, index) {
               final iconName = IconMapping.availableIcons.keys.elementAt(index);
-              final iconData = IconMapping.availableIcons.values.elementAt(index);
-              
+              final iconData =
+                  IconMapping.availableIcons.values.elementAt(index);
+
               // Convert display name to storage key
               final iconKey = IconMapping.displayNameToKey(iconName);
-              
+
               return InkWell(
                 onTap: () {
                   setState(() {
@@ -347,7 +346,9 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                 child: Container(
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: _selectedIcon == iconKey ? Colors.blue : Colors.grey.shade300,
+                      color: _selectedIcon == iconKey
+                          ? Colors.blue
+                          : Colors.grey.shade300,
                       width: 2,
                     ),
                     borderRadius: BorderRadius.circular(8),
@@ -357,9 +358,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       // Use the utility to check for FontAwesome icons
-                      IconMapping.isFontAwesomeIcon(iconData)
-                          ? FaIcon(iconData, size: 24)
-                          : Icon(iconData, size: 24),
+                      Icon(iconData, size: 24),
                       SizedBox(height: 4),
                       Text(
                         iconName,
@@ -384,54 +383,58 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
       ),
     );
   }
-  
+
   @override
   void dispose() {
     _wordController.dispose();
     _bulkWordController.dispose();
     super.dispose();
   }
-  
+
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        // Show confirmation dialog if there are unsaved changes
-        if (_words.isNotEmpty && !_isSaving) {
-          final shouldExit = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: Text('Discard changes?'),
-              content: Text('You have unsaved changes. Are you sure you want to discard them?'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  child: Text('Stay'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blueGrey.shade700,
-                    foregroundColor: Colors.white,
+    // Ask before leaving with unsaved changes (back button / gesture).
+    return PopScope(
+      canPop: _words.isEmpty || _isSaving,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        final shouldExit = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Discard changes?'),
+                content: const Text(
+                    'You have unsaved changes. Are you sure you want to discard them?'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: const Text('Stay'),
                   ),
-                  onPressed: () => Navigator.of(context).pop(true),
-                  child: Text('Discard'),
-                ),
-              ],
-            ),
-          ) ?? false;
-          
-          return shouldExit;
-        }
-        return true;
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blueGrey.shade700,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('Discard'),
+                  ),
+                ],
+              ),
+            ) ??
+            false;
+        if (shouldExit) navigator.pop();
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.isNewDeck ? 'Create New Deck' : 'Edit Firebase Deck: ${widget.deckName}'),
+          title: Text(widget.isNewDeck
+              ? 'Create New Deck'
+              : 'Edit Firebase Deck: ${widget.deckName}'),
           backgroundColor: Colors.blue.shade700,
           foregroundColor: Colors.white,
           actions: [
             if (_isSaving)
-              Center(child: Padding(
+              Center(
+                  child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: SizedBox(
                   width: 24,
@@ -452,9 +455,9 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
           physics: AlwaysScrollableScrollPhysics(),
           child: Container(
             constraints: BoxConstraints(
-              minHeight: MediaQuery.of(context).size.height - 
-                        AppBar().preferredSize.height - 
-                        MediaQuery.of(context).padding.top,
+              minHeight: MediaQuery.of(context).size.height -
+                  AppBar().preferredSize.height -
+                  MediaQuery.of(context).padding.top,
             ),
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -488,13 +491,13 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                 child: Row(
                                   children: [
                                     // Use the utility to check for FontAwesome icons
-                                    IconMapping.isFontAwesomeIcon(_iconData)
-                                        ? FaIcon(_iconData, size: 48, color: Colors.blue.shade700)
-                                        : Icon(_iconData, size: 48, color: Colors.blue.shade700),
+                                    Icon(_iconData,
+                                        size: 48, color: Colors.blue.shade700),
                                     SizedBox(width: 16),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             'Deck Icon',
@@ -529,9 +532,11 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                     controller: _wordController,
                                     decoration: InputDecoration(
                                       labelText: 'Add a word',
-                                      hintText: 'Enter a word to add to the deck',
+                                      hintText:
+                                          'Enter a word to add to the deck',
                                       border: OutlineInputBorder(),
-                                      prefixIcon: Icon(Icons.add_circle_outline),
+                                      prefixIcon:
+                                          Icon(Icons.add_circle_outline),
                                     ),
                                     onSubmitted: (_) => _addWord(),
                                     textInputAction: TextInputAction.done,
@@ -552,13 +557,18 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                           ),
                           // Bulk import option
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16.0),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 TextButton.icon(
-                                  icon: Icon(_showBulkImport ? Icons.expand_less : Icons.expand_more),
-                                  label: Text(_showBulkImport ? 'Hide Bulk Import' : 'Show Bulk Import'),
+                                  icon: Icon(_showBulkImport
+                                      ? Icons.expand_less
+                                      : Icons.expand_more),
+                                  label: Text(_showBulkImport
+                                      ? 'Hide Bulk Import'
+                                      : 'Show Bulk Import'),
                                   onPressed: () {
                                     setState(() {
                                       _showBulkImport = !_showBulkImport;
@@ -571,13 +581,15 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                           // Bulk import area
                           if (_showBulkImport)
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16.0),
                               child: Card(
                                 elevation: 4,
                                 child: Padding(
                                   padding: const EdgeInsets.all(16.0),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Bulk Import Words',
@@ -596,7 +608,8 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                       TextField(
                                         controller: _bulkWordController,
                                         decoration: InputDecoration(
-                                          hintText: 'Example:\nWord 1\nWord 2\nWord 3\n\nor: Word 1, Word 2, Word 3',
+                                          hintText:
+                                              'Example:\nWord 1\nWord 2\nWord 3\n\nor: Word 1, Word 2, Word 3',
                                           border: OutlineInputBorder(),
                                           alignLabelWithHint: true,
                                         ),
@@ -604,12 +617,14 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                       ),
                                       SizedBox(height: 16),
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.end,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
                                         children: [
                                           ElevatedButton(
                                             onPressed: _processBulkWords,
                                             style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.green.shade600,
+                                              backgroundColor:
+                                                  Colors.green.shade600,
                                               foregroundColor: Colors.white,
                                             ),
                                             child: Text('Process Words'),
@@ -623,7 +638,8 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                             ),
                           // Firebase note
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16.0),
                             child: Container(
                               padding: EdgeInsets.all(12),
                               decoration: BoxDecoration(
@@ -633,7 +649,8 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                               ),
                               child: Row(
                                 children: [
-                                  Icon(Icons.cloud_upload, color: Colors.blue.shade700),
+                                  Icon(Icons.cloud_upload,
+                                      color: Colors.blue.shade700),
                                   SizedBox(width: 12),
                                   Expanded(
                                     child: Text(
@@ -650,7 +667,8 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                           ),
                           Divider(),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0, vertical: 8.0),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -667,7 +685,9 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                     label: Text('Sort Alphabetically'),
                                     onPressed: () {
                                       setState(() {
-                                        _words.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+                                        _words.sort((a, b) => a
+                                            .toLowerCase()
+                                            .compareTo(b.toLowerCase()));
                                       });
                                     },
                                   ),
@@ -676,22 +696,29 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                           ),
                           // Word list
                           Container(
-                            constraints: BoxConstraints(minHeight: 200, maxHeight: MediaQuery.of(context).size.height * 0.6),
+                            constraints: BoxConstraints(
+                                minHeight: 200,
+                                maxHeight:
+                                    MediaQuery.of(context).size.height * 0.6),
                             child: _words.isEmpty
                                 ? Center(
                                     child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
-                                        Icon(Icons.info_outline, size: 48, color: Colors.grey),
+                                        Icon(Icons.info_outline,
+                                            size: 48, color: Colors.grey),
                                         SizedBox(height: 16),
                                         Text(
                                           'No words added yet',
-                                          style: TextStyle(fontSize: 18, color: Colors.grey),
+                                          style: TextStyle(
+                                              fontSize: 18, color: Colors.grey),
                                         ),
                                         SizedBox(height: 8),
                                         Text(
                                           'Add words using the field above or bulk import',
-                                          style: TextStyle(fontSize: 14, color: Colors.grey),
+                                          style: TextStyle(
+                                              fontSize: 14, color: Colors.grey),
                                         ),
                                       ],
                                     ),
@@ -721,7 +748,9 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                             style: TextStyle(fontSize: 16),
                                           ),
                                           trailing: IconButton(
-                                            icon: Icon(Icons.delete, color: Colors.blueGrey.shade400),
+                                            icon: Icon(Icons.delete,
+                                                color:
+                                                    Colors.blueGrey.shade400),
                                             onPressed: () => _removeWord(word),
                                           ),
                                         ),
@@ -735,7 +764,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                       // Status overlay
                       if (_isSaving)
                         Container(
-                          color: Colors.black.withOpacity(0.3),
+                          color: Colors.black.withValues(alpha: 0.3),
                           child: Center(
                             child: Card(
                               elevation: 8,
@@ -750,8 +779,12 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                     CircularProgressIndicator(),
                                     SizedBox(height: 16),
                                     Text(
-                                      _statusMessage.isEmpty ? 'Saving to Firebase...' : _statusMessage,
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      _statusMessage.isEmpty
+                                          ? 'Saving to Firebase...'
+                                          : _statusMessage,
+                                      style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold),
                                     ),
                                   ],
                                 ),

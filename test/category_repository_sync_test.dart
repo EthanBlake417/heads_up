@@ -4,6 +4,7 @@ import 'package:guess_it/models/word_model.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/services/database_helper.dart';
 import 'package:guess_it/services/firebase_service.dart';
+import 'package:guess_it/utils/admin_mode_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -14,8 +15,10 @@ class FakeFirebaseService implements FirebaseService {
   final Map<String, List<WordModel>> words = {};
   final List<String> uploaded = [];
 
-  void addDeck(String id, String name, List<String> deckWords, {int lastUpdated = 1000}) {
-    categories[id] = CategoryModel(id: id, name: name, icon: 'category', lastUpdated: lastUpdated);
+  void addDeck(String id, String name, List<String> deckWords,
+      {int lastUpdated = 1000}) {
+    categories[id] = CategoryModel(
+        id: id, name: name, icon: 'category', lastUpdated: lastUpdated);
     words[id] = [
       for (var i = 0; i < deckWords.length; i++)
         WordModel(id: '$id-w$i', categoryId: id, word: deckWords[i]),
@@ -26,10 +29,12 @@ class FakeFirebaseService implements FirebaseService {
   Future<bool> hasInternetConnection() async => online;
 
   @override
-  Future<List<CategoryModel>> getCategories() async => categories.values.toList();
+  Future<List<CategoryModel>> getCategories() async =>
+      categories.values.toList();
 
   @override
-  Future<CategoryModel?> getCategoryById(String categoryId) async => categories[categoryId];
+  Future<CategoryModel?> getCategoryById(String categoryId) async =>
+      categories[categoryId];
 
   @override
   Future<List<WordModel>> getWordsForCategory(String categoryId) async =>
@@ -40,7 +45,8 @@ class FakeFirebaseService implements FirebaseService {
       .fold<int>(0, (max, c) => c.lastUpdated > max ? c.lastUpdated : max);
 
   @override
-  Future<bool> saveCategoryToFirebase(CategoryModel category, List<WordModel> deckWords) async {
+  Future<bool> saveCategoryToFirebase(
+      CategoryModel category, List<WordModel> deckWords) async {
     uploaded.add(category.id);
     categories[category.id] = category;
     words[category.id] = deckWords;
@@ -52,12 +58,21 @@ class FakeFirebaseService implements FirebaseService {
       throw UnimplementedError('FakeFirebaseService: ${invocation.memberName}');
 }
 
+class FakeAdminModeManager extends AdminModeManager {
+  FakeAdminModeManager() : super.forTesting();
+  bool isAdmin = false;
+
+  @override
+  Future<bool> isAdminModeEnabled() async => isAdmin;
+}
+
 void main() {
   sqfliteFfiInit();
 
   late Database db;
   late DatabaseHelper dbHelper;
   late FakeFirebaseService firebase;
+  late FakeAdminModeManager admin;
   late CategoryRepository repo;
 
   Future<Database> openFreshDb() => databaseFactoryFfi.openDatabase(
@@ -70,11 +85,17 @@ void main() {
       );
 
   CategoryModel customDeck(String id, String name, {int lastUpdated = 5000}) =>
-      CategoryModel(id: id, name: name, icon: 'star', lastUpdated: lastUpdated, isCustom: true);
+      CategoryModel(
+          id: id,
+          name: name,
+          icon: 'star',
+          lastUpdated: lastUpdated,
+          isCustom: true);
 
   List<WordModel> wordsFor(String categoryId, List<String> list) => [
         for (var i = 0; i < list.length; i++)
-          WordModel(id: '$categoryId-local$i', categoryId: categoryId, word: list[i]),
+          WordModel(
+              id: '$categoryId-local$i', categoryId: categoryId, word: list[i]),
       ];
 
   Future<List<String>> deckNames() async =>
@@ -85,7 +106,11 @@ void main() {
     db = await openFreshDb();
     dbHelper = DatabaseHelper.withDatabase(db);
     firebase = FakeFirebaseService();
-    repo = CategoryRepository.forTesting(firebaseService: firebase, databaseHelper: dbHelper);
+    admin = FakeAdminModeManager();
+    repo = CategoryRepository.forTesting(
+        firebaseService: firebase,
+        databaseHelper: dbHelper,
+        adminManager: admin);
   });
 
   tearDown(() => db.close());
@@ -97,12 +122,14 @@ void main() {
 
       expect(await repo.syncData(), isTrue);
       expect(await deckNames(), ['Animals', 'Movies']);
-      expect(await repo.getWordsForCategory('Animals'), unorderedEquals(['Lion', 'Tiger']));
+      expect(await repo.getWordsForCategory('Animals'),
+          unorderedEquals(['Lion', 'Tiger']));
     });
 
     test('keeps a custom deck that is not in Firebase', () async {
       firebase.addDeck('animals', 'Animals', ['Lion']);
-      await repo.saveCustomDeck(customDeck('mine', 'Family Jokes'), wordsFor('mine', ['Uncle Bob']));
+      await repo.saveCustomDeck(
+          customDeck('mine', 'Family Jokes'), wordsFor('mine', ['Uncle Bob']));
 
       expect(await repo.syncData(), isTrue);
 
@@ -110,7 +137,8 @@ void main() {
       expect(await repo.getWordsForCategory('Family Jokes'), ['Uncle Bob']);
     });
 
-    test('still removes a synced deck that was deleted from Firebase', () async {
+    test('still removes a synced deck that was deleted from Firebase',
+        () async {
       firebase.addDeck('animals', 'Animals', ['Lion']);
       firebase.addDeck('old', 'Old Deck', ['Gone']);
       await repo.syncData();
@@ -127,17 +155,21 @@ void main() {
       await repo.syncData();
 
       // Player makes a deck "now" (timestamp 5000)...
-      await repo.saveCustomDeck(customDeck('mine', 'Mine', lastUpdated: 5000), wordsFor('mine', ['X']));
+      await repo.saveCustomDeck(customDeck('mine', 'Mine', lastUpdated: 5000),
+          wordsFor('mine', ['X']));
       // ...then the admin updates Animals at 2000, still earlier than the custom deck.
-      firebase.addDeck('animals', 'Animals', ['Lion', 'Zebra'], lastUpdated: 2000);
+      firebase.addDeck('animals', 'Animals', ['Lion', 'Zebra'],
+          lastUpdated: 2000);
 
       await repo.syncData();
 
-      expect(await repo.getWordsForCategory('Animals'), unorderedEquals(['Lion', 'Zebra']));
+      expect(await repo.getWordsForCategory('Animals'),
+          unorderedEquals(['Lion', 'Zebra']));
     });
 
     test('offline sync changes nothing and reports failure', () async {
-      await repo.saveCustomDeck(customDeck('mine', 'Mine'), wordsFor('mine', ['X']));
+      await repo.saveCustomDeck(
+          customDeck('mine', 'Mine'), wordsFor('mine', ['X']));
       firebase.online = false;
 
       expect(await repo.syncData(), isFalse);
@@ -161,7 +193,8 @@ void main() {
     test('replaces synced decks but keeps custom decks', () async {
       firebase.addDeck('animals', 'Animals', ['Lion']);
       await repo.syncData();
-      await repo.saveCustomDeck(customDeck('mine', 'Mine'), wordsFor('mine', ['X']));
+      await repo.saveCustomDeck(
+          customDeck('mine', 'Mine'), wordsFor('mine', ['X']));
       firebase.categories.remove('animals');
       firebase.addDeck('sports', 'Sports', ['Golf']);
 
@@ -174,22 +207,27 @@ void main() {
 
   group('saveCustomDeck', () {
     test('marks the deck custom when not uploaded', () async {
-      await repo.saveCustomDeck(customDeck('mine', 'Mine').copyWith(isCustom: false), wordsFor('mine', ['X']));
+      await repo.saveCustomDeck(
+          customDeck('mine', 'Mine').copyWith(isCustom: false),
+          wordsFor('mine', ['X']));
       final saved = await dbHelper.getCategoryByName('Mine');
       expect(saved!.isCustom, isTrue);
       expect(firebase.uploaded, isEmpty);
     });
 
     test('in admin mode uploads and stores it as a synced deck', () async {
-      SharedPreferences.setMockInitialValues({'admin_mode_enabled': true});
-      await repo.saveCustomDeck(customDeck('mine', 'Mine'), wordsFor('mine', ['X']));
+      admin.isAdmin = true;
+      await repo.saveCustomDeck(
+          customDeck('mine', 'Mine'), wordsFor('mine', ['X']));
       expect(firebase.uploaded, ['mine']);
       expect((await dbHelper.getCategoryByName('Mine'))!.isCustom, isFalse);
     });
 
     test('alreadyUploaded skips the second upload', () async {
-      SharedPreferences.setMockInitialValues({'admin_mode_enabled': true});
-      await repo.saveCustomDeck(customDeck('mine', 'Mine'), wordsFor('mine', ['X']), alreadyUploaded: true);
+      admin.isAdmin = true;
+      await repo.saveCustomDeck(
+          customDeck('mine', 'Mine'), wordsFor('mine', ['X']),
+          alreadyUploaded: true);
       expect(firebase.uploaded, isEmpty);
       expect((await dbHelper.getCategoryByName('Mine'))!.isCustom, isFalse);
     });
@@ -200,19 +238,33 @@ void main() {
 
     setUp(() async {
       await db.close();
-      path = '${(await databaseFactoryFfi.getDatabasesPath())}/upgrade_test_${DateTime.now().microsecondsSinceEpoch}.db';
+      path =
+          '${(await databaseFactoryFfi.getDatabasesPath())}/upgrade_test_${DateTime.now().microsecondsSinceEpoch}.db';
       // An install from before isCustom existed, with a player-made deck.
       final v1 = await databaseFactoryFfi.openDatabase(path,
           options: OpenDatabaseOptions(
             version: 1,
             onCreate: (db, _) async {
-              await db.execute('CREATE TABLE categories(id TEXT PRIMARY KEY, name TEXT, icon TEXT, lastUpdated INTEGER)');
-              await db.execute('CREATE TABLE words(id TEXT PRIMARY KEY, categoryId TEXT, word TEXT)');
+              await db.execute(
+                  'CREATE TABLE categories(id TEXT PRIMARY KEY, name TEXT, icon TEXT, lastUpdated INTEGER)');
+              await db.execute(
+                  'CREATE TABLE words(id TEXT PRIMARY KEY, categoryId TEXT, word TEXT)');
             },
           ));
-      await v1.insert('categories', {'id': 'animals', 'name': 'Animals', 'icon': 'pets', 'lastUpdated': 1000});
-      await v1.insert('categories', {'id': 'mine', 'name': 'Old Custom', 'icon': 'star', 'lastUpdated': 900});
-      await v1.insert('words', {'id': 'm1', 'categoryId': 'mine', 'word': 'Inside Joke'});
+      await v1.insert('categories', {
+        'id': 'animals',
+        'name': 'Animals',
+        'icon': 'pets',
+        'lastUpdated': 1000
+      });
+      await v1.insert('categories', {
+        'id': 'mine',
+        'name': 'Old Custom',
+        'icon': 'star',
+        'lastUpdated': 900
+      });
+      await v1.insert(
+          'words', {'id': 'm1', 'categoryId': 'mine', 'word': 'Inside Joke'});
       await v1.close();
 
       db = await databaseFactoryFfi.openDatabase(path,
@@ -222,7 +274,10 @@ void main() {
             onUpgrade: DatabaseHelper.upgradeSchema,
           ));
       dbHelper = DatabaseHelper.withDatabase(db);
-      repo = CategoryRepository.forTesting(firebaseService: firebase, databaseHelper: dbHelper);
+      repo = CategoryRepository.forTesting(
+          firebaseService: firebase,
+          databaseHelper: dbHelper,
+          adminManager: admin);
     });
 
     tearDown(() async {
@@ -230,7 +285,8 @@ void main() {
       await databaseFactoryFfi.deleteDatabase(path);
     });
 
-    test('first sync after upgrade keeps decks missing from Firebase as custom', () async {
+    test('first sync after upgrade keeps decks missing from Firebase as custom',
+        () async {
       firebase.addDeck('animals', 'Animals', ['Lion']);
 
       await repo.syncData();

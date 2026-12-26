@@ -31,16 +31,15 @@ class FirebaseService {
       if (!await hasInternetConnection()) {
         return null;
       }
-      
-      final DocumentSnapshot doc = await _firestore.collection('categories').doc(categoryId).get();
-      
+
+      final DocumentSnapshot doc =
+          await _firestore.collection('categories').doc(categoryId).get();
+
       if (doc.exists) {
         return CategoryModel.fromFirestore(
-          doc.data() as Map<String, dynamic>, 
-          doc.id
-        );
+            doc.data() as Map<String, dynamic>, doc.id);
       }
-      
+
       return null;
     } catch (e) {
       debugPrint('FirebaseService.getCategoryById error: $e');
@@ -54,13 +53,12 @@ class FirebaseService {
         return [];
       }
 
-      final QuerySnapshot snapshot = await _firestore.collection('categories').get();
+      final QuerySnapshot snapshot =
+          await _firestore.collection('categories').get();
 
       final categories = snapshot.docs.map((doc) {
         return CategoryModel.fromFirestore(
-          doc.data() as Map<String, dynamic>,
-          doc.id
-        );
+            doc.data() as Map<String, dynamic>, doc.id);
       }).toList();
 
       return categories;
@@ -84,9 +82,7 @@ class FirebaseService {
 
       return snapshot.docs.map((doc) {
         return CategoryModel.fromFirestore(
-          doc.data() as Map<String, dynamic>,
-          doc.id
-        );
+            doc.data() as Map<String, dynamic>, doc.id);
       }).toList();
     } catch (e) {
       debugPrint('FirebaseService.getCategoriesSince error: $e');
@@ -100,45 +96,41 @@ class FirebaseService {
       if (!await hasInternetConnection()) {
         return [];
       }
-      
+
       List<WordModel> allWords = [];
-      
+
       // Use pagination to get all words (Firebase limits to ~1000 docs per query)
       QuerySnapshot snapshot;
       DocumentSnapshot? lastDoc;
       bool hasMoreDocs = true;
-      
+
       while (hasMoreDocs) {
         Query query = _firestore
             .collection('categories')
             .doc(categoryId)
             .collection('words')
             .limit(1000); // Max batch size
-        
+
         if (lastDoc != null) {
           query = query.startAfterDocument(lastDoc);
         }
-        
+
         snapshot = await query.get();
-        
+
         final words = snapshot.docs.map((doc) {
           return WordModel.fromFirestore(
-            doc.data() as Map<String, dynamic>, 
-            doc.id,
-            categoryId
-          );
+              doc.data() as Map<String, dynamic>, doc.id, categoryId);
         }).toList();
-        
+
         allWords.addAll(words);
-        
-        
+
         if (snapshot.docs.length < 1000) {
           hasMoreDocs = false;
         } else {
           lastDoc = snapshot.docs.last;
         }
       }
-      
+
       return allWords;
     } catch (e) {
       debugPrint('FirebaseService.getWordsForCategory error: $e');
@@ -152,16 +144,14 @@ class FirebaseService {
       if (!await hasInternetConnection()) {
         return 0;
       }
-      
-      final DocumentSnapshot snapshot = await _firestore
-          .collection('metadata')
-          .doc('version')
-          .get();
-      
+
+      final DocumentSnapshot snapshot =
+          await _firestore.collection('metadata').doc('version').get();
+
       if (snapshot.exists) {
         return (snapshot.data() as Map<String, dynamic>)['timestamp'] ?? 0;
       }
-      
+
       // If no version document exists, try to get the latest timestamp from categories
       try {
         final QuerySnapshot categoriesSnapshot = await _firestore
@@ -169,14 +159,17 @@ class FirebaseService {
             .orderBy('lastUpdated', descending: true)
             .limit(1)
             .get();
-            
+
         if (categoriesSnapshot.docs.isNotEmpty) {
-          final latestCategory = categoriesSnapshot.docs.first.data() as Map<String, dynamic>;
+          final latestCategory =
+              categoriesSnapshot.docs.first.data() as Map<String, dynamic>;
           return latestCategory['lastUpdated'] ?? 0;
         }
       } catch (innerError) {
+        debugPrint(
+            'FirebaseService.getLatestVersion fallback error: $innerError');
       }
-      
+
       return 0;
     } catch (e) {
       debugPrint('FirebaseService.getLatestVersion error: $e');
@@ -185,18 +178,18 @@ class FirebaseService {
   }
 
   // IMPROVED: Save a category and its words to Firebase - fixes word saving issue
-  Future<bool> saveCategoryToFirebase(CategoryModel category, List<WordModel> words) async {
+  Future<bool> saveCategoryToFirebase(
+      CategoryModel category, List<WordModel> words) async {
     try {
       if (!await hasInternetConnection()) {
         return false;
       }
-      
+
       // Only allow this operation in admin mode
       if (!await _adminManager.isAdminModeEnabled()) {
         return false;
       }
-      
-      
+
       // First, make sure the category exists
       await _firestore.collection('categories').doc(category.id).set({
         'name': category.name,
@@ -204,28 +197,27 @@ class FirebaseService {
         'lastUpdated': DateTime.now().millisecondsSinceEpoch,
         'custom': true, // Mark as a custom category
       });
-      
-      
+
       // Clear existing words for this category to avoid duplicates
       // Get reference to words collection
       CollectionReference wordsCollection = _firestore
           .collection('categories')
           .doc(category.id)
           .collection('words');
-      
+
       // First, clear out any existing words to avoid duplicates
       try {
         // Get all existing words
         QuerySnapshot existingWords = await wordsCollection.get();
-        
+
         // Delete in batches (Firestore limits batch size)
         int batchSize = 0;
         WriteBatch deleteBatch = _firestore.batch();
-        
+
         for (var doc in existingWords.docs) {
           deleteBatch.delete(doc.reference);
           batchSize++;
-          
+
           // Commit batch when it reaches limit
           if (batchSize >= 500) {
             await deleteBatch.commit();
@@ -233,7 +225,7 @@ class FirebaseService {
             batchSize = 0;
           }
         }
-        
+
         // Commit remaining deletes
         if (batchSize > 0) {
           await deleteBatch.commit();
@@ -246,7 +238,8 @@ class FirebaseService {
       int totalAdded = 0;
 
       for (int i = 0; i < words.length; i += 500) {
-        final chunk = words.sublist(i, (i + 500 < words.length) ? i + 500 : words.length);
+        final chunk =
+            words.sublist(i, (i + 500 < words.length) ? i + 500 : words.length);
 
         try {
           final batch = _firestore.batch();
@@ -260,13 +253,12 @@ class FirebaseService {
           debugPrint('FirebaseService.saveCategoryToFirebase batch error: $e');
         }
       }
-      
-      
+
       // Update category timestamp to reflect the change
       await _firestore.collection('categories').doc(category.id).update({
         'lastUpdated': DateTime.now().millisecondsSinceEpoch,
       });
-      
+
       return totalAdded > 0 || words.isEmpty;
     } catch (e) {
       debugPrint('FirebaseService.saveCategoryToFirebase error: $e');
@@ -280,32 +272,32 @@ class FirebaseService {
       if (!await hasInternetConnection()) {
         return false;
       }
-      
+
       // Only allow this operation in admin mode
       if (!await _adminManager.isAdminModeEnabled()) {
         return false;
       }
-      
+
       // Delete all words in the category
       QuerySnapshot wordDocs = await _firestore
           .collection('categories')
           .doc(categoryId)
           .collection('words')
           .get();
-      
+
       WriteBatch batch = _firestore.batch();
-      
+
       // Add word deletions to batch
       for (var doc in wordDocs.docs) {
         batch.delete(doc.reference);
       }
-      
+
       // Add category deletion to batch
       batch.delete(_firestore.collection('categories').doc(categoryId));
-      
+
       // Execute all deletions
       await batch.commit();
-      
+
       return true;
     } catch (e) {
       debugPrint('FirebaseService.deleteCategoryFromFirebase error: $e');
@@ -331,16 +323,22 @@ class FirebaseService {
       final words = await getWordsForCategory(category.id);
       totalChecked += words.length;
 
-      final toRemove = words.where((w) => WordFilter.isInappropriate(w.word)).toList();
+      final toRemove =
+          words.where((w) => WordFilter.isInappropriate(w.word)).toList();
       if (toRemove.isEmpty) continue;
 
       // Delete in batches of 500 (Firestore limit)
       for (int i = 0; i < toRemove.length; i += 500) {
-        final chunk = toRemove.sublist(i, (i + 500 < toRemove.length) ? i + 500 : toRemove.length);
+        final chunk = toRemove.sublist(
+            i, (i + 500 < toRemove.length) ? i + 500 : toRemove.length);
         final batch = _firestore.batch();
         for (final word in chunk) {
           batch.delete(
-            _firestore.collection('categories').doc(category.id).collection('words').doc(word.id),
+            _firestore
+                .collection('categories')
+                .doc(category.id)
+                .collection('words')
+                .doc(word.id),
           );
         }
         await batch.commit();
@@ -358,20 +356,21 @@ class FirebaseService {
   }
 
   // Remove specific words from a category in Firebase
-  Future<bool> removeWordsFromFirebase(String categoryId, List<String> wordsToRemove) async {
+  Future<bool> removeWordsFromFirebase(
+      String categoryId, List<String> wordsToRemove) async {
     try {
       if (!await hasInternetConnection()) {
         return false;
       }
-      
+
       // Only allow this operation in admin mode
       if (!await _adminManager.isAdminModeEnabled()) {
         return false;
       }
-      
+
       // Find all matching words
       WriteBatch batch = _firestore.batch();
-      
+
       for (String word in wordsToRemove) {
         QuerySnapshot matchingWords = await _firestore
             .collection('categories')
@@ -379,21 +378,19 @@ class FirebaseService {
             .collection('words')
             .where('word', isEqualTo: word)
             .get();
-        
+
         for (var doc in matchingWords.docs) {
           batch.delete(doc.reference);
         }
       }
-      
+
       // Update the category's timestamp
-      batch.update(
-        _firestore.collection('categories').doc(categoryId),
-        {'lastUpdated': DateTime.now().millisecondsSinceEpoch}
-      );
-      
+      batch.update(_firestore.collection('categories').doc(categoryId),
+          {'lastUpdated': DateTime.now().millisecondsSinceEpoch});
+
       // Execute all deletions
       await batch.commit();
-      
+
       return true;
     } catch (e) {
       debugPrint('FirebaseService.removeWordsFromFirebase error: $e');

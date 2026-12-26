@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/screens/home_page.dart';
 import 'package:guess_it/screens/settings_screen.dart';
@@ -10,15 +10,12 @@ import 'package:guess_it/utils/admin_mode_manager.dart';
 class MainTabScreen extends StatefulWidget {
   final List<String> usedWords;
   final VoidCallback resetUsedWords;
-  
-  const MainTabScreen({
-    Key? key, 
-    required this.usedWords, 
-    required this.resetUsedWords
-  }) : super(key: key);
+
+  const MainTabScreen(
+      {super.key, required this.usedWords, required this.resetUsedWords});
 
   @override
-  _MainTabScreenState createState() => _MainTabScreenState();
+  State<MainTabScreen> createState() => _MainTabScreenState();
 }
 
 class _MainTabScreenState extends State<MainTabScreen> {
@@ -50,7 +47,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
       _showSearchBars = value;
     });
   }
-  
+
   Future<void> _checkAdminMode() async {
     final isAdmin = await _adminManager.isAdminModeEnabled();
     if (mounted) {
@@ -58,18 +55,18 @@ class _MainTabScreenState extends State<MainTabScreen> {
         _isAdminMode = isAdmin;
         // Ensure current index is valid with the new navigation state
         if (!_isAdminMode && _currentIndex == 1) {
-          _currentIndex = 0;  // Reset to home if manage decks was selected
+          _currentIndex = 0; // Reset to home if manage decks was selected
         }
       });
     }
   }
-  
+
   void _navigateToTab(int index) {
     setState(() {
       _currentIndex = index;
     });
   }
-  
+
   void _refreshHomeTab() {
     setState(() {
       _homeRefreshCount++;
@@ -81,12 +78,12 @@ class _MainTabScreenState extends State<MainTabScreen> {
       _storeRefreshCount++;
     });
   }
-  
+
   // Listener for admin mode changes
   void _onAdminModeChanged() {
     _checkAdminMode();
   }
-  
+
   @override
   Widget build(BuildContext context) {
     // Define navigation items based on admin mode
@@ -96,7 +93,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
         label: 'Play',
       ),
     ];
-    
+
     // Add "Manage Decks" only in admin mode
     if (_isAdminMode) {
       navItems.add(const BottomNavigationBarItem(
@@ -104,7 +101,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
         label: 'Manage Decks',
       ));
     }
-    
+
     // Add common items for all users
     navItems.addAll([
       const BottomNavigationBarItem(
@@ -116,7 +113,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
         label: 'Settings',
       ),
     ]);
-    
+
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
@@ -166,11 +163,11 @@ class _MainTabScreenState extends State<MainTabScreen> {
       ),
     );
   }
-  
+
   // Get the adjusted index for the navigation bar
   int _getAdjustedIndex() {
     if (_currentIndex == 0) return 0; // Home tab
-    
+
     if (_isAdminMode) {
       // In admin mode:
       // 0 = Home
@@ -189,30 +186,40 @@ class _MainTabScreenState extends State<MainTabScreen> {
       // 2 = AI Deck Generator (hidden)
       // 3 = Store
       // 4 = Settings
-      if (_currentIndex == 3) return 1; // Store (2nd position without admin tab)
-      if (_currentIndex == 4) return 2; // Settings (3rd position without admin tab)
+      // Store and Settings sit one position earlier without the admin tab.
+      if (_currentIndex == 3) return 1;
+      if (_currentIndex == 4) return 2;
       return 0; // Default to home
     }
   }
-  
+
   // Convert tapped index to actual content index
   int _getActualIndexFromTap(int tappedIndex) {
     if (_isAdminMode) {
       // In admin mode:
       switch (tappedIndex) {
-        case 0: return 0; // Home
-        case 1: return 1; // Manage Decks
-        case 2: return 3; // Store (skip AI generator)
-        case 3: return 4; // Settings
-        default: return 0;
+        case 0:
+          return 0; // Home
+        case 1:
+          return 1; // Manage Decks
+        case 2:
+          return 3; // Store (skip AI generator)
+        case 3:
+          return 4; // Settings
+        default:
+          return 0;
       }
     } else {
       // In non-admin mode (no Manage Decks tab):
       switch (tappedIndex) {
-        case 0: return 0; // Home
-        case 1: return 3; // Store (skip Manage Decks & AI generator)
-        case 2: return 4; // Settings
-        default: return 0;
+        case 0:
+          return 0; // Home
+        case 1:
+          return 3; // Store (skip Manage Decks & AI generator)
+        case 2:
+          return 4; // Settings
+        default:
+          return 0;
       }
     }
   }

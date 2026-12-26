@@ -58,11 +58,14 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX idx_words_category ON words(categoryId)');
   }
 
-  static Future<void> upgradeSchema(Database db, int oldVersion, int newVersion) async {
+  static Future<void> upgradeSchema(
+      Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       // v2: remember which decks were made on this device so sync leaves them alone.
-      await db.execute('ALTER TABLE categories ADD COLUMN isCustom INTEGER NOT NULL DEFAULT 0');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_words_category ON words(categoryId)');
+      await db.execute(
+          'ALTER TABLE categories ADD COLUMN isCustom INTEGER NOT NULL DEFAULT 0');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_words_category ON words(categoryId)');
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(customDeckMigrationKey, true);
     }
@@ -81,7 +84,7 @@ class DatabaseHelper {
   Future<void> insertCategories(List<CategoryModel> categories) async {
     final db = await database;
     final batch = db.batch();
-    
+
     for (var category in categories) {
       batch.insert(
         'categories',
@@ -89,14 +92,14 @@ class DatabaseHelper {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
-    
+
     await batch.commit(noResult: true);
   }
 
   Future<List<CategoryModel>> getCategories() async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query('categories');
-    
+
     return List.generate(maps.length, (i) {
       return CategoryModel.fromMap(maps[i]);
     });
@@ -109,7 +112,7 @@ class DatabaseHelper {
       where: 'name = ?',
       whereArgs: [name],
     );
-    
+
     if (maps.isNotEmpty) {
       return CategoryModel.fromMap(maps.first);
     }
@@ -119,11 +122,10 @@ class DatabaseHelper {
   Future<int> getLastUpdatedTimestamp() async {
     final db = await database;
     final result = await db.rawQuery(
-      // Custom decks are stamped with local time, so they'd make sync skip
-      // Firebase updates older than them.
-      'SELECT MAX(lastUpdated) as lastUpdated FROM categories WHERE isCustom = 0'
-    );
-    
+        // Custom decks are stamped with local time, so they'd make sync skip
+        // Firebase updates older than them.
+        'SELECT MAX(lastUpdated) as lastUpdated FROM categories WHERE isCustom = 0');
+
     return result.first['lastUpdated'] as int? ?? 0;
   }
 
@@ -140,7 +142,7 @@ class DatabaseHelper {
   Future<void> insertWords(List<WordModel> words) async {
     final db = await database;
     final batch = db.batch();
-    
+
     for (var word in words) {
       batch.insert(
         'words',
@@ -148,7 +150,7 @@ class DatabaseHelper {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
     }
-    
+
     await batch.commit(noResult: true);
   }
 
@@ -168,7 +170,7 @@ class DatabaseHelper {
       where: 'categoryId = ?',
       whereArgs: [categoryId],
     );
-    
+
     return List.generate(maps.length, (i) {
       return WordModel.fromMap(maps[i]);
     });
@@ -194,7 +196,7 @@ class DatabaseHelper {
       'words',
       columns: ['word'],
     );
-    
+
     return List.generate(maps.length, (i) => maps[i]['word'] as String);
   }
 

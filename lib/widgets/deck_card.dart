@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:guess_it/screens/game_screen.dart';
 
 class SimpleDeckCard extends StatelessWidget {
@@ -9,13 +9,13 @@ class SimpleDeckCard extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   const SimpleDeckCard({
-    Key? key,
+    super.key,
     required this.name,
     required this.icon,
     required this.usedWords,
     this.isCustomDeck = false,
     this.onLongPress,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +34,8 @@ class SimpleDeckCard extends StatelessWidget {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => GameScreen(deckName: name, usedWords: usedWords),
+              builder: (context) =>
+                  GameScreen(deckName: name, usedWords: usedWords),
             ),
           );
         },
@@ -44,7 +45,11 @@ class SimpleDeckCard extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 48, color: isCustomDeck ? Colors.purple.shade700 : Colors.blue.shade700),
+              Icon(icon,
+                  size: 48,
+                  color: isCustomDeck
+                      ? Colors.purple.shade700
+                      : Colors.blue.shade700),
               const SizedBox(height: 6),
               Flexible(
                 child: Text(
@@ -52,7 +57,9 @@ class SimpleDeckCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isCustomDeck ? Colors.purple.shade700 : Colors.blue.shade700,
+                    color: isCustomDeck
+                        ? Colors.purple.shade700
+                        : Colors.blue.shade700,
                   ),
                   textAlign: TextAlign.center,
                   maxLines: 2,
@@ -78,4 +85,3 @@ class SimpleDeckCard extends StatelessWidget {
     );
   }
 }
-

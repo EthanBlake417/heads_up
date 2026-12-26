@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 
@@ -8,14 +8,14 @@ class WordRemovalScreen extends StatefulWidget {
   final List<String> passedWords;
 
   const WordRemovalScreen({
-    Key? key,
+    super.key,
     required this.deckName,
     required this.correctWords,
     required this.passedWords,
-  }) : super(key: key);
+  });
 
   @override
-  _WordRemovalScreenState createState() => _WordRemovalScreenState();
+  State<WordRemovalScreen> createState() => _WordRemovalScreenState();
 }
 
 class _WordRemovalScreenState extends State<WordRemovalScreen> {
@@ -30,7 +30,7 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
     super.initState();
     _checkAdminMode();
   }
-  
+
   Future<void> _checkAdminMode() async {
     final isAdmin = await _adminManager.isAdminModeEnabled();
     setState(() {
@@ -81,7 +81,8 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.admin_panel_settings, color: Colors.green.shade700),
+                      Icon(Icons.admin_panel_settings,
+                          color: Colors.green.shade700),
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -102,20 +103,24 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
                 itemBuilder: (context, index) {
                   final word = allWords[index];
                   final isCorrect = widget.correctWords.contains(word);
-                  
+
                   return CheckboxListTile(
                     title: Text(
                       word,
                       style: TextStyle(
                         fontWeight: FontWeight.w500,
-                        color: isCorrect ? Colors.green.shade700 : Colors.orange.shade700,
+                        color: isCorrect
+                            ? Colors.green.shade700
+                            : Colors.orange.shade700,
                       ),
                     ),
                     subtitle: Text(
                       isCorrect ? 'Correct' : 'Passed',
                       style: TextStyle(
                         fontSize: 12,
-                        color: isCorrect ? Colors.green.shade700 : Colors.orange.shade700,
+                        color: isCorrect
+                            ? Colors.green.shade700
+                            : Colors.orange.shade700,
                       ),
                     ),
                     value: _selectedWords.contains(word),
@@ -150,8 +155,8 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
                       });
                     },
                     child: Text(
-                      _selectedWords.length == allWords.length 
-                          ? 'Unselect All' 
+                      _selectedWords.length == allWords.length
+                          ? 'Unselect All'
                           : 'Select All',
                       style: TextStyle(
                         color: Colors.blue.shade800,
@@ -180,7 +185,7 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
                   ),
                 ),
                 onPressed: _selectedWords.isEmpty || _isLoading
-                    ? null 
+                    ? null
                     : _removeSelectedWords,
                 child: _isLoading
                     ? CircularProgressIndicator(color: Colors.white)
@@ -211,16 +216,15 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
     try {
       // Call the repository method to remove the words
       await _categoryRepository.removeWordsFromCategory(
-        widget.deckName, 
-        _selectedWords.toList()
-      );
+          widget.deckName, _selectedWords.toList());
+      if (!mounted) return;
 
       // Show a dialog explaining what happened
       await showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: _isAdminMode 
-              ? Text('Words Removed') 
+          title: _isAdminMode
+              ? Text('Words Removed')
               : Text('Words Removed Locally'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -232,13 +236,6 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
                     : '${_selectedWords.length} words have been removed from your local deck.',
                 style: TextStyle(fontSize: 16),
               ),
-              if (!_isAdminMode) ...[
-                SizedBox(height: 16),
-                Text(
-                  'Additionally, a removal request has been sent to the administrator. If approved, these words will be removed for all users.',
-                  style: TextStyle(fontSize: 16),
-                ),
-              ],
             ],
           ),
           actions: [
@@ -250,8 +247,10 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
         ),
       );
 
+      if (!mounted) return;
       Navigator.pop(context, true); // Return success to previous screen
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error removing words: $e'),

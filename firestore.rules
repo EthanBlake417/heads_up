@@ -1,0 +1,33 @@
+rules_version = '2';
+
+// Anyone can read decks. Only the admin account can change them.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // User ID of the admin account (Firebase console → Authentication → Users).
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid in ['REPLACE_WITH_ADMIN_UID'];
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /words/{wordId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+
+    match /metadata/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

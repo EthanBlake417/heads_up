@@ -1,5 +1,5 @@
 // lib/settings_screen.dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/screens/admin_auth_screen.dart';
@@ -12,15 +12,15 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<bool> onSearchBarSettingChanged;
 
   const SettingsScreen({
-    Key? key,
+    super.key,
     required this.usedWords,
     required this.resetUsedWords,
     required this.onAdminModeChanged,
     required this.onSearchBarSettingChanged,
-  }) : super(key: key);
+  });
 
   @override
-  _SettingsScreenState createState() => _SettingsScreenState();
+  State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
@@ -40,7 +40,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _checkAdminMode();
   }
 
-  _loadSettings() async {
+  Future<void> _loadSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
@@ -55,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  _checkAdminMode() async {
+  Future<void> _checkAdminMode() async {
     try {
       final isAdmin = await _adminManager.isAdminModeEnabled();
       if (!mounted) return;
@@ -67,7 +67,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  _saveSettings() async {
+  Future<void> _saveSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('soundEnabled', _soundEnabled);
@@ -97,7 +97,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sync failed. Check your internet connection.')),
+          SnackBar(
+              content: Text('Sync failed. Check your internet connection.')),
         );
       }
     } catch (e) {
@@ -118,17 +119,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_isAdminMode) {
       // If already in admin mode, exit it
       await _adminManager.disableAdminMode();
+      if (!mounted) return;
       setState(() {
         _isAdminMode = false;
       });
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Admin mode disabled'),
+          content: Text('Signed out of admin mode'),
           backgroundColor: Colors.blue,
         ),
       );
-      
+
       // Notify parent about the change
       widget.onAdminModeChanged();
     } else {
@@ -142,13 +144,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               setState(() {
                 _isAdminMode = true;
               });
-              
+
               // Notify parent about the change
               widget.onAdminModeChanged();
-              
+
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Admin mode enabled. You now have access to deck management.'),
+                  content: Text(
+                      'Admin mode enabled. You now have access to deck management.'),
                   backgroundColor: Colors.green,
                   duration: Duration(seconds: 5),
                 ),
@@ -240,12 +243,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   ListTile(
                     title: const Text('Reset Used Words'),
-                    subtitle: const Text('Clear the list of words used in previous games'),
+                    subtitle: const Text(
+                        'Clear the list of words used in previous games'),
                     trailing: ElevatedButton(
                       onPressed: () {
                         widget.resetUsedWords();
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Used words list has been reset')),
+                          const SnackBar(
+                              content: Text('Used words list has been reset')),
                         );
                       },
                       style: ElevatedButton.styleFrom(
@@ -278,21 +283,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     title: Text(
                       'Admin Mode',
                       style: TextStyle(
-                        fontWeight: _isAdminMode ? FontWeight.bold : FontWeight.normal,
+                        fontWeight:
+                            _isAdminMode ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
-                    subtitle: Text(
-                      _isAdminMode 
-                        ? 'Enabled - You can manage decks and sync with Firebase' 
-                        : 'Disabled - Login required'
-                    ),
+                    subtitle: Text(_isAdminMode
+                        ? 'Enabled - You can manage decks and sync with Firebase'
+                        : 'Disabled - Login required'),
                     leading: Icon(
                       Icons.admin_panel_settings,
                       color: _isAdminMode ? Colors.green : Colors.grey,
                     ),
                     trailing: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _isAdminMode ? Colors.orange.shade700 : Colors.blue.shade700,
+                        backgroundColor: _isAdminMode
+                            ? Colors.orange.shade700
+                            : Colors.blue.shade700,
                         foregroundColor: Colors.white,
                       ),
                       onPressed: _toggleAdminMode,
@@ -302,7 +308,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   if (_isAdminMode) ...[
                     SwitchListTile(
                       title: const Text('Enable Word Removal'),
-                      subtitle: const Text('Allow removing played words after each game'),
+                      subtitle: const Text(
+                          'Allow removing played words after each game'),
                       value: _removeWordsEnabled,
                       onChanged: (bool value) {
                         setState(() {
@@ -313,20 +320,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     ListTile(
                       title: const Text('Synchronize with Firebase'),
-                      subtitle: const Text('Force refresh all categories and words from the server'),
+                      subtitle: const Text(
+                          'Force refresh all categories and words from the server'),
                       trailing: ElevatedButton(
                         onPressed: _isSyncing ? null : _syncWithFirebase,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue.shade700,
                           foregroundColor: Colors.white,
                         ),
-                        child: _isSyncing 
-                          ? SizedBox(
-                              width: 20, 
-                              height: 20, 
-                              child: CircularProgressIndicator(strokeWidth: 2)
-                            )
-                          : const Text('Sync Now'),
+                        child: _isSyncing
+                            ? SizedBox(
+                                width: 20,
+                                height: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : const Text('Sync Now'),
                       ),
                     ),
                   ],

@@ -7,9 +7,28 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:566517912553:android:b5244741e7e3853bc83178",
+        "android_client_info": {
+          "package_name": "com.ethanblake.guessit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4k24prNbRFz8cOPNdNoRdtAe3ZSTTlzQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:566517912553:android:d92379f56deae1d6c83178",
         "android_client_info": {
-          "package_name": "com.example.guess_it"
+          "package_name": "com.example.heads_up"
         }
       },
       "oauth_client": [],

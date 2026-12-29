@@ -5,6 +5,7 @@ import 'package:guess_it/screens/settings_screen.dart';
 import 'package:guess_it/screens/deck_management_screen.dart';
 import 'package:guess_it/screens/online_decks_screen.dart';
 import 'package:guess_it/screens/ai_deck_generator_screen.dart';
+import 'package:guess_it/services/update_checker.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 
 class MainTabScreen extends StatefulWidget {
@@ -31,6 +32,9 @@ class _MainTabScreenState extends State<MainTabScreen> {
     super.initState();
     _checkAdminMode();
     _loadSearchBarSetting();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) UpdateChecker.check(context);
+    });
   }
 
   Future<void> _loadSearchBarSetting() async {

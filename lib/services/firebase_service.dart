@@ -258,6 +258,7 @@ class FirebaseService {
       await _firestore.collection('categories').doc(category.id).update({
         'lastUpdated': DateTime.now().millisecondsSinceEpoch,
       });
+      await _bumpVersion();
 
       return totalAdded > 0 || words.isEmpty;
     } catch (e) {
@@ -297,11 +298,24 @@ class FirebaseService {
 
       // Execute all deletions
       await batch.commit();
+      await _bumpVersion();
 
       return true;
     } catch (e) {
       debugPrint('FirebaseService.deleteCategoryFromFirebase error: $e');
       return false;
+    }
+  }
+
+  /// Tells phones the online decks changed, so they sync on next launch
+  /// instead of waiting for the daily check.
+  Future<void> _bumpVersion() async {
+    try {
+      await _firestore.collection('metadata').doc('version').set(
+          {'timestamp': DateTime.now().millisecondsSinceEpoch},
+          SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('FirebaseService._bumpVersion error: $e');
     }
   }
 

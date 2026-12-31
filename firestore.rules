@@ -25,6 +25,23 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Decks players share for review. Anyone can send one, in this exact
+    // shape; only the admin can read, approve (copy to categories) or delete.
+    match /submissions/{submissionId} {
+      allow read, delete: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['name', 'icon', 'words', 'submittedAt'])
+        && request.resource.data.keys().hasAll(['name', 'icon', 'words', 'submittedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.icon is string
+        && request.resource.data.icon.size() <= 40
+        && request.resource.data.words is list
+        && request.resource.data.words.size() >= 5
+        && request.resource.data.words.size() <= 500
+        && request.resource.data.submittedAt == request.time;
+    }
+
     // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;

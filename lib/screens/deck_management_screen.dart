@@ -1,5 +1,8 @@
 // deck_management_screen.dart
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/screens/deck_creator_screen.dart';
+import 'package:guess_it/screens/submissions_screen.dart';
+import 'package:guess_it/services/submission_service.dart';
 import 'package:guess_it/services/firebase_service.dart';
 import 'package:guess_it/screens/deck_editor_screen.dart';
 import 'package:guess_it/models/category_model.dart';
@@ -28,6 +31,21 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
   bool _isProcessing = false;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  int _pendingSubmissions = 0;
+
+  Future<void> _loadPendingCount() async {
+    final count = await SubmissionService().pendingCount();
+    if (mounted) setState(() => _pendingSubmissions = count);
+  }
+
+  Future<void> _openSubmissions() async {
+    final approvedAny = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const SubmissionsScreen()),
+    );
+    _loadPendingCount();
+    if (approvedAny == true) _loadFirebaseCategories();
+  }
 
   @override
   void dispose() {
@@ -39,6 +57,7 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
   void initState() {
     super.initState();
     _loadFirebaseCategories();
+    _loadPendingCount();
   }
 
   Future<void> _loadFirebaseCategories() async {
@@ -215,6 +234,15 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
+            icon: Badge(
+              isLabelVisible: _pendingSubmissions > 0,
+              label: Text('$_pendingSubmissions'),
+              child: const Icon(Icons.inbox),
+            ),
+            onPressed: _isProcessing ? null : _openSubmissions,
+            tooltip: 'Shared decks waiting for review',
+          ),
+          IconButton(
             icon: Icon(Icons.filter_list_off),
             onPressed: _isProcessing ? null : _confirmPruneWords,
             tooltip: 'Remove inappropriate words',
@@ -260,8 +288,18 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                           ),
                           onPressed: _isProcessing
                               ? null
-                              : () {
-                                  widget.navigateToTab(2);
+                              : () async {
+                                  final created = await Navigator.push<bool>(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const DeckCreatorScreen(),
+                                    ),
+                                  );
+                                  if (created == true) {
+                                    widget.refreshHomeTab();
+                                    _loadFirebaseCategories();
+                                  }
                                 },
                         ),
                       ),

@@ -4,6 +4,7 @@ import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/services/firebase_service.dart';
 import 'package:guess_it/utils/icon_mapping.dart';
+import 'package:guess_it/widgets/share_deck_dialog.dart';
 
 class OnlineDecksScreen extends StatefulWidget {
   final VoidCallback refreshHomeTab;
@@ -221,6 +222,57 @@ class _OnlineDecksScreenState extends State<OnlineDecksScreen> {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 
+  /// Lists the player's own decks; picking one sends it for review.
+  Future<void> _showShareSheet() async {
+    final mine =
+        (await _categoryRepository.getDecks()).where((d) => d.isCustom).toList();
+    if (!mounted) return;
+    final deck = await showModalBottomSheet<CategoryModel>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: mine.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.fromLTRB(24, 0, 24, 32),
+                child: Text(
+                  'You haven\'t made any decks yet. Tap "New deck" on the '
+                  'Play tab to make one, then share it here.',
+                  textAlign: TextAlign.center,
+                ),
+              )
+            : ListView(
+                shrinkWrap: true,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      'Share a deck with everyone. It\'s reviewed before it '
+                      'shows up in the store.',
+                    ),
+                  ),
+                  for (final d in mine)
+                    ListTile(
+                      leading: Icon(IconMapping.getIconFromKey(d.icon),
+                          color: Colors.purple.shade700),
+                      title: Text(d.name),
+                      onTap: () => Navigator.pop(ctx, d),
+                    ),
+                ],
+              ),
+      ),
+    );
+    if (deck == null || !mounted) return;
+    final words = await _categoryRepository.getWordsForCategory(deck.name);
+    if (!mounted) return;
+    await confirmAndShareDeck(
+      context,
+      deckId: deck.id,
+      name: deck.name,
+      icon: deck.icon,
+      words: words,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -229,6 +281,11 @@ class _OnlineDecksScreenState extends State<OnlineDecksScreen> {
         backgroundColor: Colors.blue.shade700,
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.ios_share),
+            onPressed: _showShareSheet,
+            tooltip: 'Share one of your decks',
+          ),
           IconButton(
             icon: Icon(Icons.refresh),
             onPressed: _isLoading ? null : _loadOnlineDecks,

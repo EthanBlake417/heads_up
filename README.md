@@ -5,7 +5,8 @@ phone to their forehead while the others describe the word on screen.
 
 - **Tilt down**: correct. **Tilt up**: pass. **Swipe**: end the round early.
 - Decks download from Firebase and are stored on the device, so the game works offline.
-- Players can make their own decks (they stay on the device and are never removed by sync).
+- Players can make their own decks, with words from the AI (Gemini via Firebase AI Logic) or pasted in. They stay on the device and are never removed by sync.
+- Players can share a deck for review. The admin approves or rejects it (Manage Decks → inbox icon); approved decks join the online decks.
 - An admin account (Firebase email/password sign-in) can edit the online decks.
 - Phones without a motion sensor fall back to tap controls.
 
@@ -19,9 +20,12 @@ phone to their forehead while the others describe the word on screen.
 | `lib/repositories/category_repository.dart` | Decks on the device and syncing them with Firebase |
 | `lib/services/database_helper.dart` | SQLite schema and queries (`schemaVersion`, migrations) |
 | `lib/services/firebase_service.dart` | Firestore reads and admin writes |
+| `lib/services/ai_word_generator.dart` | Asks Gemini for deck words (model name and prompt) |
+| `lib/services/submission_service.dart` | Shared decks: send, list, approve, reject |
+| `lib/utils/icon_mapping.dart` | Deck icon names and the icons they stand for |
 | `lib/game/game_feedback.dart` | Sound, vibration and keep-screen-awake (swappable in tests) |
 | `lib/utils/error_reporter.dart` | Logs errors the app recovers from (debug output only) |
-| `firestore.rules` | Database security rules: anyone reads, only the admin writes |
+| `firestore.rules` | Database security rules: anyone reads decks and can send a shared deck; only the admin writes |
 | `test/` | Tests for tilt detection, deck sync and the game screen |
 
 ## Running
@@ -33,6 +37,14 @@ flutter test           # unit tests, no device needed
 ```
 
 Tilt thresholds and timings live in `lib/utils/game_constants.dart`.
+
+## AI deck words
+
+The deck creator calls Gemini through Firebase AI Logic (Gemini Developer API,
+free tier); there is no API key in the app. It must be switched on once in the
+Firebase console (AI Logic → Get started → Gemini Developer API). If the AI is
+unavailable, the creator offers to copy the prompt for any chatbot instead.
+To change the model, edit `AiWordGenerator.model`.
 
 ## Admin access
 

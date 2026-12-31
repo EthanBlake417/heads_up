@@ -4,7 +4,6 @@ import 'package:guess_it/screens/home_page.dart';
 import 'package:guess_it/screens/settings_screen.dart';
 import 'package:guess_it/screens/deck_management_screen.dart';
 import 'package:guess_it/screens/online_decks_screen.dart';
-import 'package:guess_it/screens/ai_deck_generator_screen.dart';
 import 'package:guess_it/services/update_checker.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 
@@ -136,8 +135,8 @@ class _MainTabScreenState extends State<MainTabScreen> {
             refreshHomeTab: _refreshHomeTab,
             showSearchBar: _showSearchBars,
           ),
-          // AI Deck Generator (hidden from bottom tabs)
-          AIDeckGenerator(),
+          // Unused slot (the deck creator opens as its own screen now).
+          const SizedBox.shrink(),
           // Online Decks Screen with refresh callback
           OnlineDecksScreen(
             key: ValueKey(_storeRefreshCount),

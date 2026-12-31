@@ -8,6 +8,9 @@ class SimpleDeckCard extends StatelessWidget {
   final bool isCustomDeck;
   final VoidCallback? onLongPress;
 
+  /// Smaller icon and text, for the compact deck grid.
+  final bool compact;
+
   const SimpleDeckCard({
     super.key,
     required this.name,
@@ -15,6 +18,7 @@ class SimpleDeckCard extends StatelessWidget {
     required this.usedWords,
     this.isCustomDeck = false,
     this.onLongPress,
+    this.compact = false,
   });
 
   @override
@@ -41,21 +45,21 @@ class SimpleDeckCard extends StatelessWidget {
         },
         onLongPress: onLongPress,
         child: Padding(
-          padding: const EdgeInsets.all(8.0),
+          padding: EdgeInsets.all(compact ? 4.0 : 8.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon,
-                  size: 48,
+                  size: compact ? 30 : 44,
                   color: isCustomDeck
                       ? Colors.purple.shade700
                       : Colors.blue.shade700),
-              const SizedBox(height: 6),
+              SizedBox(height: compact ? 4 : 6),
               Flexible(
                 child: Text(
                   name,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: compact ? 12.5 : 16,
                     fontWeight: FontWeight.bold,
                     color: isCustomDeck
                         ? Colors.purple.shade700
@@ -66,7 +70,7 @@ class SimpleDeckCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (isCustomDeck)
+              if (isCustomDeck && !compact)
                 Flexible(
                   child: Text(
                     '(Custom)',

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/models/deck_entry.dart';
 import 'package:guess_it/repositories/category_repository.dart';
+import 'package:guess_it/screens/deck_creator_screen.dart';
 import 'package:guess_it/services/initialization_service.dart';
 import 'package:guess_it/widgets/deck_card.dart';
 
@@ -43,6 +44,45 @@ class _HomePageState extends State<HomePage> {
   }
 
   static const _orderPrefsKey = 'home_deck_order';
+  static const _compactPrefsKey = 'home_compact_cards';
+
+  /// Smaller cards, three to a row, so more decks fit on screen.
+  bool _compact = false;
+
+  int get _columns => _compact ? 3 : 2;
+  double get _aspect => _compact ? 1.05 : 1.5;
+  double get _spacing => _compact ? 10 : 16;
+
+  Future<void> _loadCompact() async {
+    final prefs = await SharedPreferences.getInstance();
+    final compact = prefs.getBool(_compactPrefsKey) ?? false;
+    if (mounted && compact != _compact) setState(() => _compact = compact);
+  }
+
+  Future<void> _toggleCompact() async {
+    setState(() => _compact = !_compact);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_compactPrefsKey, _compact);
+  }
+
+  Future<void> _createDeck() async {
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const DeckCreatorScreen()),
+    );
+    if (created == true) {
+      widget.refreshStoreTab?.call();
+      _loadCategories(background: true);
+    }
+  }
+
+  Widget _card(DeckEntry deck) => SimpleDeckCard(
+        name: deck.name,
+        icon: deck.icon,
+        usedWords: widget.usedWords,
+        isCustomDeck: deck.isCustom,
+        compact: _compact,
+      );
 
   @override
   void dispose() {
@@ -55,6 +95,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _loadCompact();
     _loadCategories();
     // Background sync can add or remove decks after this screen is shown.
     _categoryRepository.dataVersion.addListener(_onDataChanged);
@@ -162,40 +203,34 @@ class _HomePageState extends State<HomePage> {
     if (_searchQuery.isNotEmpty) {
       final decks = _filteredDecks;
       return GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 1.5,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: _columns,
+          childAspectRatio: _aspect,
+          crossAxisSpacing: _spacing,
+          mainAxisSpacing: _spacing,
         ),
         itemCount: decks.length,
-        itemBuilder: (context, index) {
-          final deck = decks[index];
-          return SimpleDeckCard(
-            name: deck.name,
-            icon: deck.icon,
-            usedWords: widget.usedWords,
-            isCustomDeck: deck.isCustom,
-          );
-        },
+        itemBuilder: (context, index) => _card(decks[index]),
       );
     }
 
     // Normal view: draggable Wrap using full _decks list
     return LayoutBuilder(
       builder: (context, constraints) {
-        final itemWidth = (constraints.maxWidth - 48) / 2;
-        final itemHeight = itemWidth / 1.5;
+        final itemWidth =
+            (constraints.maxWidth - 32 - _spacing * (_columns - 1)) / _columns;
+        final itemHeight = itemWidth / _aspect;
 
         return RefreshIndicator(
           onRefresh: _loadCategories,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
+            // Bottom padding keeps the last row clear of the New deck button.
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             child: Wrap(
-              spacing: 16,
-              runSpacing: 16,
+              spacing: _spacing,
+              runSpacing: _spacing,
               children: List.generate(_decks.length, (index) {
                 final deck = _decks[index];
                 return SizedBox(
@@ -217,12 +252,7 @@ class _HomePageState extends State<HomePage> {
                           child: SizedBox(
                             width: itemWidth,
                             height: itemHeight,
-                            child: SimpleDeckCard(
-                              name: deck.name,
-                              icon: deck.icon,
-                              usedWords: widget.usedWords,
-                              isCustomDeck: deck.isCustom,
-                            ),
+                            child: _card(deck),
                           ),
                         ),
                         childWhenDragging: SizedBox(
@@ -230,12 +260,7 @@ class _HomePageState extends State<HomePage> {
                           height: itemHeight,
                           child: Opacity(
                             opacity: 0.3,
-                            child: SimpleDeckCard(
-                              name: deck.name,
-                              icon: deck.icon,
-                              usedWords: widget.usedWords,
-                              isCustomDeck: deck.isCustom,
-                            ),
+                            child: _card(deck),
                           ),
                         ),
                         child: AnimatedContainer(
@@ -247,12 +272,7 @@ class _HomePageState extends State<HomePage> {
                                     color: Colors.blue.shade400, width: 2)
                                 : null,
                           ),
-                          child: SimpleDeckCard(
-                            name: deck.name,
-                            icon: deck.icon,
-                            usedWords: widget.usedWords,
-                            isCustomDeck: deck.isCustom,
-                          ),
+                          child: _card(deck),
                         ),
                       );
                     },
@@ -334,7 +354,23 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: Colors.blue.shade700,
         foregroundColor: Colors.white,
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: Icon(_compact ? Icons.grid_view : Icons.apps),
+            tooltip: _compact ? 'Bigger cards' : 'Smaller cards',
+            onPressed: _toggleCompact,
+          ),
+        ],
       ),
+      floatingActionButton: _isDragging || _isLoading
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _createDeck,
+              icon: const Icon(Icons.add),
+              label: const Text('New deck'),
+              backgroundColor: Colors.blue.shade700,
+              foregroundColor: Colors.white,
+            ),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(

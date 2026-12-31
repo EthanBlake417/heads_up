@@ -25,11 +25,12 @@ Hold your phone up to your forehead so the word faces your friends. They shout c
 
 FEATURES
 • Lots of ready-to-play decks, with more you can download for free
-• Make your own decks with your own words: inside jokes, family names, anything
+• Make your own decks: type a topic and let the AI come up with the words, or add your own: inside jokes, family names, anything
+• Share your best decks so everyone can play them (every shared deck is reviewed first)
 • Words you've already played don't repeat, so every round feels fresh
 • Sound effects, vibration and a countdown to keep the energy up
 • Works without a motion sensor too: just tap the left or right side of the screen
-• No ads, no accounts, no personal data collected
+• No ads, no accounts
 
 Great for parties, road trips, family game night, classrooms and holidays.
 ```
@@ -53,11 +54,17 @@ Great for parties, road trips, family game night, classrooms and holidays.
 - **Ads:** No, the app doesn't contain ads.
 - **App access:** All functionality is available without special access. (The admin sign-in is for the developer only, so reviewers don't need it.)
 - **Target audience:** 13 and over is the simplest choice. Including under-13s puts the app under Google's Families policy, which has extra requirements and review.
-- **Content rating (IARC questionnaire):** Category "Game". Answer No to violence, sexual content, language, controlled substances, gambling and user-to-user communication. That should give Everyone / PEGI 3.
+- **Content rating (IARC questionnaire):** Category "Game". Answer No to violence, sexual content, language, controlled substances and gambling. For user interaction / user-generated content: players can't message each other, but shared decks can be published for everyone after the developer reviews them, so answer that users can share content, and that it is moderated. That should still give Everyone / PEGI 3 or close to it.
 - **Data safety:**
-  - Does your app collect or share any of the required user data types? **No**
-  - (Firebase Cloud Firestore only downloads decks and doesn't collect user data. Custom decks, played words and settings stay on the device.)
-  - Is all of the user data collected by your app encrypted in transit? Yes (not shown when nothing is collected)
+  - Does your app collect or share any of the required user data types? **Yes**
+  - Is all of the user data collected by your app encrypted in transit? **Yes**
+  - Do you provide a way for users to request that their data is deleted? **Yes** (through the contact link in the privacy policy)
+  - Data type: **App activity → Other user-generated content**
+    - Collected: Yes. Shared: No (Firebase/Google is a service provider, which doesn't count as sharing).
+    - Processed ephemerally: No (shared decks are stored until reviewed).
+    - Required or optional: **Optional** (only when the player taps Share or Generate words).
+    - Purpose: **App functionality**.
+  - (What that covers: decks a player chooses to share, and the deck name/description sent to Gemini when they tap Generate words. Nothing is linked to an identity. Custom decks, played words and settings otherwise stay on the device.)
 - **Government app / financial features / health:** No.
 
 ## Releasing

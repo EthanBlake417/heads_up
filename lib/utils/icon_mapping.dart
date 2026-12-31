@@ -3,40 +3,45 @@ import 'package:material_ui/material_ui.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class IconMapping {
-  // Static map of category display names to their corresponding icons
+  /// Icon names shown in the icon pickers, and the icons they stand for.
+  /// A deck stores the name as a key: lower case, spaces as underscores
+  /// ("TV Shows" is stored as "tv_shows").
+  ///
+  /// Don't rename or remove a name: decks in Firebase and on phones refer
+  /// to them. Add new ones instead.
   static final Map<String, IconData> availableIcons = {
     'Category': Icons.category,
-    'Animals': Icons.pets,
-    'Movies': Icons.movie,
-    'Food': Icons.restaurant,
-    'Sports': Icons.sports_soccer,
-    'Music': Icons.music_note,
-    'Countries': Icons.public,
-    'Celebrities': Icons.star,
-    'Professions': Icons.work,
-    'Science': Icons.science,
-    'Literature': Icons.book,
-    'History': Icons.history,
-    'TV Shows': Icons.tv,
-    'Brands': Icons.branding_watermark,
-    'Slang': Icons.emoji_emotions,
-    'Objects': Icons.kitchen,
-    'Technology': Icons.lightbulb,
-    'Mythology': Icons.auto_stories,
-    'Video Games': Icons.gamepad,
-    'Nature': Icons.nature,
-    'Fashion': Icons.shopping_bag,
-    'Disney': FontAwesomeIcons.crown.data,
-    'Board Games': Icons.casino,
+    'Animals': FontAwesomeIcons.paw.data,
+    'Movies': FontAwesomeIcons.film.data,
+    'Food': FontAwesomeIcons.burger.data,
+    'Sports': FontAwesomeIcons.medal.data,
+    'Music': FontAwesomeIcons.music.data,
+    'Countries': FontAwesomeIcons.earthAmericas.data,
+    'Celebrities': FontAwesomeIcons.star.data,
+    'Professions': FontAwesomeIcons.briefcase.data,
+    'Science': FontAwesomeIcons.flask.data,
+    'Literature': FontAwesomeIcons.bookOpen.data,
+    'History': FontAwesomeIcons.landmark.data,
+    'TV Shows': FontAwesomeIcons.tv.data,
+    'Brands': FontAwesomeIcons.tags.data,
+    'Slang': FontAwesomeIcons.commentDots.data,
+    'Objects': FontAwesomeIcons.mugHot.data,
+    'Technology': FontAwesomeIcons.microchip.data,
+    'Mythology': FontAwesomeIcons.boltLightning.data,
+    'Video Games': FontAwesomeIcons.gamepad.data,
+    'Nature': FontAwesomeIcons.mountainSun.data,
+    'Fashion': FontAwesomeIcons.shirt.data,
+    'Disney': FontAwesomeIcons.wandMagicSparkles.data,
+    'Board Games': FontAwesomeIcons.dice.data,
     'Fantasy': FontAwesomeIcons.dragon.data,
-    'Religion': Icons.church,
-    'Theater': Icons.theater_comedy,
+    'Religion': FontAwesomeIcons.church.data,
+    'Theater': FontAwesomeIcons.masksTheater.data,
     'Characters': Icons.face,
-    'Art': Icons.palette,
+    'Art': FontAwesomeIcons.palette.data,
     'Hobbies': Icons.emoji_events,
-    'Travel': Icons.flight,
+    'Travel': Icons.luggage,
     'Cars': Icons.directions_car,
-    'Space': Icons.rocket,
+    'Space': FontAwesomeIcons.rocket.data,
     'Medical': Icons.medical_services,
     'Weather': Icons.wb_sunny,
     'School': Icons.school,
@@ -46,17 +51,66 @@ class IconMapping {
     'Buildings': Icons.apartment,
     'Furniture': Icons.chair,
     'Colors': Icons.color_lens,
-    'Instruments': Icons.piano,
+    'Instruments': FontAwesomeIcons.drum.data,
     'Ocean': FontAwesomeIcons.water.data,
     'Computer': Icons.computer,
-    'Photography': Icons.camera_alt,
+    'Photography': FontAwesomeIcons.camera.data,
     'Party': Icons.celebration,
     'Holiday': Icons.card_giftcard,
     'Fitness': Icons.fitness_center,
     'Comedy': Icons.sentiment_very_satisfied,
     'Drama': Icons.theaters,
-    'Mystery': Icons.search,
+    'Mystery': FontAwesomeIcons.magnifyingGlass.data,
     'Horror': FontAwesomeIcons.ghost.data,
+    // Added December 2026.
+    'Mixed': FontAwesomeIcons.shuffle.data,
+    'Superheroes': FontAwesomeIcons.mask.data,
+    'Basketball': FontAwesomeIcons.basketball.data,
+    'Soccer': FontAwesomeIcons.futbol.data,
+    'Baseball': FontAwesomeIcons.baseball.data,
+    'Football': FontAwesomeIcons.football.data,
+    'Gymnastics': Icons.sports_gymnastics,
+    'Weightlifting': FontAwesomeIcons.dumbbell.data,
+    'Bible': FontAwesomeIcons.bookBible.data,
+    'Scroll': FontAwesomeIcons.scroll.data,
+    'Vinyl': FontAwesomeIcons.recordVinyl.data,
+    'Guitar': FontAwesomeIcons.guitar.data,
+    'Radio': FontAwesomeIcons.radio.data,
+    'Boombox': Icons.speaker,
+    'Compact Disc': FontAwesomeIcons.compactDisc.data,
+    'Microphone': FontAwesomeIcons.microphone.data,
+    'Headphones': FontAwesomeIcons.headphones.data,
+    'Classical': Icons.piano,
+    'Sheet Music': Icons.library_music,
+    'Sound Effects': FontAwesomeIcons.volumeHigh.data,
+    'Crown': FontAwesomeIcons.crown.data,
+    'Wizard': FontAwesomeIcons.hatWizard.data,
+    'Ring': FontAwesomeIcons.ring.data,
+    'Cowboy': FontAwesomeIcons.hatCowboy.data,
+    'Airplanes': FontAwesomeIcons.plane.data,
+    'Programming': FontAwesomeIcons.code.data,
+    'Landmarks': FontAwesomeIcons.monument.data,
+    'Office': FontAwesomeIcons.building.data,
+    'Chess': FontAwesomeIcons.chessKnight.data,
+    'Fruit': FontAwesomeIcons.appleWhole.data,
+    'Award': FontAwesomeIcons.award.data,
+    'Impressions': FontAwesomeIcons.faceGrinTongueWink.data,
+    'Quotes': FontAwesomeIcons.quoteLeft.data,
+    'Birthday': FontAwesomeIcons.cakeCandles.data,
+    'Actions': FontAwesomeIcons.personRunning.data,
+  };
+
+  /// Older icon names that decks may still store, mapped to a current name.
+  static const Map<String, String> _aliases = {
+    'pets': 'animals',
+    'movie': 'movies',
+    'restaurant': 'food',
+    'sports_soccer': 'soccer',
+    'music_note': 'music',
+    'tv': 'tv_shows',
+    'kitchen': 'objects',
+    'theater_comedy': 'theater',
+    'public': 'countries',
   };
 
   // Pre-computed reverse lookup: storage key -> icon (e.g. "tv_shows" -> Icons.tv)
@@ -64,6 +118,9 @@ class IconMapping {
     for (final entry in availableIcons.entries)
       entry.key.toLowerCase().replaceAll(' ', '_'): entry.value,
   };
+
+  /// Every storage key, in picker order.
+  static List<String> get keys => _keyCache.keys.toList();
 
   static String displayNameToKey(String displayName) {
     return displayName.toLowerCase().replaceAll(' ', '_');
@@ -77,16 +134,19 @@ class IconMapping {
         .join(' ');
   }
 
+  static bool isKnownKey(String key) =>
+      _keyCache.containsKey(key) || _aliases.containsKey(key);
+
   static IconData getIconFromKey(String key) {
-    final normalized = key.toLowerCase().replaceAll(' ', '_');
+    var normalized = key.toLowerCase().replaceAll(' ', '_');
+    normalized = _aliases[normalized] ?? normalized;
 
     final cached = _keyCache[normalized];
     if (cached != null) return cached;
 
     // Partial match fallback for non-standard keys
-    for (final entry in availableIcons.entries) {
-      final entryKey = entry.key.toLowerCase();
-      if (entryKey.contains(normalized) || normalized.contains(entryKey)) {
+    for (final entry in _keyCache.entries) {
+      if (entry.key.contains(normalized) || normalized.contains(entry.key)) {
         return entry.value;
       }
     }

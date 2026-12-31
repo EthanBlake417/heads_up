@@ -7,7 +7,7 @@ service cloud.firestore {
     // User ID of the admin account (Firebase console → Authentication → Users).
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid in ['REPLACE_WITH_ADMIN_UID'];
+        && request.auth.uid in ['JDiXTgm2C2c2OPhYLGecsQbtY823'];
     }
 
     match /categories/{categoryId} {

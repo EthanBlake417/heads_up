@@ -97,6 +97,14 @@ class FirebaseService {
         return [];
       }
 
+      // New layout: the words are a list on the deck's own document, so a
+      // whole deck is one read. Decks saved before that keep one document per
+      // word in the words subcollection (older app versions still read it).
+      final deckDoc =
+          await _firestore.collection('categories').doc(categoryId).get();
+      final list = deckDoc.data()?['words'];
+      if (list is List) return wordsFromList(categoryId, list);
+
       List<WordModel> allWords = [];
 
       // Use pagination to get all words (Firebase limits to ~1000 docs per query)
@@ -136,6 +144,20 @@ class FirebaseService {
       debugPrint('FirebaseService.getWordsForCategory error: $e');
       return [];
     }
+  }
+
+  /// Turns a deck document's words list into models with stable ids.
+  static List<WordModel> wordsFromList(String categoryId, List<dynamic> list) {
+    final words = <WordModel>[];
+    for (final w in list) {
+      if (w is String && w.trim().isNotEmpty) {
+        words.add(WordModel(
+            id: '${categoryId}_w${words.length}',
+            categoryId: categoryId,
+            word: w));
+      }
+    }
+    return words;
   }
 
   // Version check - to see if we need to update data
@@ -196,6 +218,7 @@ class FirebaseService {
         'icon': category.icon,
         'lastUpdated': DateTime.now().millisecondsSinceEpoch,
         'custom': true, // Mark as a custom category
+        'words': words.map((w) => w.word).toList(),
       });
 
       // Clear existing words for this category to avoid duplicates
@@ -340,6 +363,13 @@ class FirebaseService {
       final toRemove =
           words.where((w) => WordFilter.isInappropriate(w.word)).toList();
       if (toRemove.isEmpty) continue;
+      final removeSet = toRemove.map((w) => w.word).toSet();
+      await _firestore.collection('categories').doc(category.id).update({
+        'words': words
+            .map((w) => w.word)
+            .where((w) => !removeSet.contains(w))
+            .toList(),
+      });
 
       // Delete in batches of 500 (Firestore limit)
       for (int i = 0; i < toRemove.length; i += 500) {
@@ -399,8 +429,14 @@ class FirebaseService {
       }
 
       // Update the category's timestamp
-      batch.update(_firestore.collection('categories').doc(categoryId),
-          {'lastUpdated': DateTime.now().millisecondsSinceEpoch});
+      // Only touch the words list if the deck has one: removing from a
+      // missing list would leave an empty one, hiding the whole deck.
+      final deckRef = _firestore.collection('categories').doc(categoryId);
+      final hasList = (await deckRef.get()).data()?['words'] is List;
+      batch.update(deckRef, {
+        'lastUpdated': DateTime.now().millisecondsSinceEpoch,
+        if (hasList) 'words': FieldValue.arrayRemove(wordsToRemove),
+      });
 
       // Execute all deletions
       await batch.commit();

@@ -46,6 +46,16 @@ Firebase console (AI Logic → Get started → Gemini Developer API). If the AI 
 unavailable, the creator offers to copy the prompt for any chatbot instead.
 To change the model, edit `AiWordGenerator.model`.
 
+## Online deck data
+
+Each deck is a document in `categories` with `name`, `icon`, `lastUpdated`
+and `words`, a list of strings. The app reads `words` from the deck document,
+so a whole deck costs one Firestore read (the free plan allows 50,000 a day).
+The older `categories/{id}/words` subcollection (one document per word) is
+still written on every admin save, because app versions up to 1.1.4 read it.
+Any script that edits decks must update both. `tool/migrate_words_to_arrays.py`
+made the `words` lists from the subcollections.
+
 ## Admin access
 
 Admin mode is a Firebase Auth email/password sign-in (Settings → Admin Mode).

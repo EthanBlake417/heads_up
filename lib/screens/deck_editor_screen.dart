@@ -56,8 +56,8 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
     if (!widget.isNewDeck) {
       try {
         // For existing decks, load data directly from Firebase
-        final category = await _firebaseService.getCategoryById(widget.deckId);
-        if (category == null) {
+        final deck = await _firebaseService.getDeck(widget.deckId);
+        if (deck == null) {
           setState(() {
             _isLoading = false;
             _words = [];
@@ -67,13 +67,10 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
         }
 
         // Set the icon from the category
-        _selectedIcon = category.icon;
+        _selectedIcon = deck.category.icon;
         _iconData = IconMapping.getIconFromKey(_selectedIcon);
 
-        // Load words directly from Firebase
-        final wordModels =
-            await _firebaseService.getWordsForCategory(widget.deckId);
-        final wordsList = wordModels.map((w) => w.word).toList();
+        final wordsList = deck.words.map((w) => w.word).toList();
 
         if (mounted) {
           setState(() {

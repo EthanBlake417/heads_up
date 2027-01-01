@@ -72,15 +72,6 @@ class DatabaseHelper {
   }
 
   // Category operations
-  Future<void> insertCategory(CategoryModel category) async {
-    final db = await database;
-    await db.insert(
-      'categories',
-      category.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
   Future<void> insertCategories(List<CategoryModel> categories) async {
     final db = await database;
     final batch = db.batch();
@@ -130,15 +121,6 @@ class DatabaseHelper {
   }
 
   // Word operations
-  Future<void> insertWord(WordModel word) async {
-    final db = await database;
-    await db.insert(
-      'words',
-      word.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
   Future<void> insertWords(List<WordModel> words) async {
     final db = await database;
     final batch = db.batch();
@@ -154,15 +136,6 @@ class DatabaseHelper {
     await batch.commit(noResult: true);
   }
 
-  Future<void> clearWordsForCategory(String categoryId) async {
-    final db = await database;
-    await db.delete(
-      'words',
-      where: 'categoryId = ?',
-      whereArgs: [categoryId],
-    );
-  }
-
   Future<List<WordModel>> getWordsByCategory(String categoryId) async {
     final db = await database;
     final List<Map<String, dynamic>> maps = await db.query(
@@ -174,20 +147,6 @@ class DatabaseHelper {
     return List.generate(maps.length, (i) {
       return WordModel.fromMap(maps[i]);
     });
-  }
-
-  Future<List<String>> getWordStringsByCategory(String categoryName) async {
-    final category = await getCategoryByName(categoryName);
-    if (category == null) return [];
-
-    final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      'words',
-      columns: ['word'],
-      where: 'categoryId = ?',
-      whereArgs: [category.id],
-    );
-    return List.generate(maps.length, (i) => maps[i]['word'] as String);
   }
 
   Future<List<String>> getAllWords() async {
@@ -202,16 +161,6 @@ class DatabaseHelper {
 
   // Utility methods
 
-  /// Deletes every deck that came from Firebase, keeping the player's custom decks.
-  Future<void> clearSyncedData() async {
-    final db = await database;
-    await db.delete(
-      'words',
-      where: 'categoryId IN (SELECT id FROM categories WHERE isCustom = 0)',
-    );
-    await db.delete('categories', where: 'isCustom = 0');
-  }
-
   Future<void> markCustom(List<String> categoryIds) async {
     if (categoryIds.isEmpty) return;
     final db = await database;
@@ -224,15 +173,28 @@ class DatabaseHelper {
     );
   }
 
-  Future<void> clearAllData() async {
+  /// Saves a deck and replaces its words, all in one transaction.
+  Future<void> replaceDeck(CategoryModel category, List<WordModel> words) async {
     final db = await database;
-    await db.delete('words');
-    await db.delete('categories');
+    await db.transaction((txn) async {
+      final batch = txn.batch()
+        ..insert('categories', category.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace)
+        ..delete('words', where: 'categoryId = ?', whereArgs: [category.id]);
+      for (final word in words) {
+        batch.insert('words', word.toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await batch.commit(noResult: true);
+    });
   }
 
   Future<int> deleteCategory(String categoryId) async {
     final db = await database;
-    await db.delete('words', where: 'categoryId = ?', whereArgs: [categoryId]);
-    return db.delete('categories', where: 'id = ?', whereArgs: [categoryId]);
+    return db.transaction((txn) async {
+      await txn
+          .delete('words', where: 'categoryId = ?', whereArgs: [categoryId]);
+      return txn.delete('categories', where: 'id = ?', whereArgs: [categoryId]);
+    });
   }
 }

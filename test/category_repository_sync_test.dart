@@ -33,8 +33,14 @@ class FakeFirebaseService implements FirebaseService {
       categories.values.toList();
 
   @override
-  Future<CategoryModel?> getCategoryById(String categoryId) async =>
-      categories[categoryId];
+  Future<({CategoryModel category, List<WordModel> words})?> getDeck(
+          String categoryId) async =>
+      categories[categoryId] == null
+          ? null
+          : (
+              category: categories[categoryId]!,
+              words: List.of(words[categoryId] ?? const <WordModel>[])
+            );
 
   @override
   Future<List<WordModel>> getWordsForCategory(String categoryId) async =>
@@ -189,19 +195,16 @@ void main() {
     });
   });
 
-  group('forceSync', () {
-    test('replaces synced decks but keeps custom decks', () async {
-      firebase.addDeck('animals', 'Animals', ['Lion']);
-      await repo.syncData();
-      await repo.saveCustomDeck(
-          customDeck('mine', 'Mine'), wordsFor('mine', ['X']));
-      firebase.categories.remove('animals');
-      firebase.addDeck('sports', 'Sports', ['Golf']);
+  group('downloadDeck', () {
+    test('saves the deck and its words, replacing an older copy', () async {
+      firebase.addDeck('animals', 'Animals', ['Lion', 'Tiger']);
+      expect(await repo.downloadDeck('animals'), isTrue);
+      expect(await repo.getWordsForCategory('Animals'), ['Lion', 'Tiger']);
 
-      expect(await repo.forceSync(), isTrue);
-
-      expect(await deckNames(), ['Mine', 'Sports']);
-      expect(await repo.getWordsForCategory('Mine'), ['X']);
+      firebase.addDeck('animals', 'Animals', ['Bear']);
+      expect(await repo.downloadDeck('animals'), isTrue);
+      expect(await repo.getWordsForCategory('Animals'), ['Bear']);
+      expect(await repo.downloadDeck('missing'), isFalse);
     });
   });
 

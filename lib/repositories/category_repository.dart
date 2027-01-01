@@ -6,7 +6,6 @@ import 'package:guess_it/services/firebase_service.dart';
 import 'package:guess_it/services/database_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
-import 'package:guess_it/utils/icon_mapping.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 import 'package:guess_it/utils/error_reporter.dart';
 
@@ -38,10 +37,6 @@ class CategoryRepository {
   void _notifyDataChanged() => dataVersion.value++;
 
   Future<List<CategoryModel>> getDecks() => _databaseHelper.getCategories();
-
-  IconData getIconForCategory(String iconName) {
-    return IconMapping.getIconFromKey(iconName);
-  }
 
   Future<bool> shouldSyncData() async {
     try {
@@ -105,15 +100,13 @@ class CategoryRepository {
           .toList();
 
       if (updatedCategories.isNotEmpty) {
+        // One read per changed deck, all at once.
         final wordLists = await Future.wait(
           updatedCategories
               .map((c) => _firebaseService.getWordsForCategory(c.id)),
         );
-
         for (int i = 0; i < updatedCategories.length; i++) {
-          await _databaseHelper.insertCategory(updatedCategories[i]);
-          await _databaseHelper.clearWordsForCategory(updatedCategories[i].id);
-          await _databaseHelper.insertWords(wordLists[i]);
+          await _databaseHelper.replaceDeck(updatedCategories[i], wordLists[i]);
         }
         changed = true;
       }
@@ -210,65 +203,6 @@ class CategoryRepository {
     }
   }
 
-  Future<bool> forceSync() async {
-    try {
-      final hasInternet = await _firebaseService.hasInternetConnection();
-      if (!hasInternet) {
-        return false;
-      }
-
-      final categories = await _firebaseService.getCategories();
-
-      if (categories.isEmpty) {
-        return false;
-      }
-
-      // Replace synced decks with Firebase's copy; keep the player's own decks.
-      await _databaseHelper.clearSyncedData();
-      await _databaseHelper.insertCategories(categories);
-
-      // Fetch all words in parallel
-      final wordLists = await Future.wait(
-        categories.map((c) => _firebaseService.getWordsForCategory(c.id)),
-      );
-
-      for (final words in wordLists) {
-        await _databaseHelper.insertWords(words);
-      }
-
-      await _updateLastSyncTimestamp();
-      _notifyDataChanged();
-      return true;
-    } catch (e, st) {
-      ErrorReporter.report(e, st, reason: 'CategoryRepository.forceSync');
-      return false;
-    }
-  }
-
-  Future<CategoryModel?> getCategoryByName(String name) async {
-    try {
-      final category = await _databaseHelper.getCategoryByName(name);
-      if (category != null) {
-        return category;
-      }
-
-      final hasInternet = await _firebaseService.hasInternetConnection();
-      if (hasInternet) {
-        final categories = await _firebaseService.getCategories();
-        for (var c in categories) {
-          if (c.name == name) {
-            return c;
-          }
-        }
-      }
-
-      return null;
-    } catch (e) {
-      debugPrint('CategoryRepository.getCategoryByName error: $e');
-      return null;
-    }
-  }
-
   Future<void> removeWordsFromCategory(
       String categoryName, List<String> wordsToRemove) async {
     final category = await _databaseHelper.getCategoryByName(categoryName);
@@ -276,15 +210,10 @@ class CategoryRepository {
       throw Exception('Category not found: $categoryName');
     }
 
+    final remove = wordsToRemove.toSet();
     final currentWords = await _databaseHelper.getWordsByCategory(category.id);
-    final wordsToKeep = currentWords
-        .where((word) => !wordsToRemove.contains(word.word))
-        .toList();
-
-    await _databaseHelper.clearWordsForCategory(category.id);
-    if (wordsToKeep.isNotEmpty) {
-      await _databaseHelper.insertWords(wordsToKeep);
-    }
+    await _databaseHelper.replaceDeck(category,
+        currentWords.where((word) => !remove.contains(word.word)).toList());
 
     if (await _adminManager.isAdminModeEnabled()) {
       await _firebaseService.removeWordsFromFirebase(
@@ -306,261 +235,28 @@ class CategoryRepository {
           await _firebaseService.saveCategoryToFirebase(category, words);
     }
 
-    await _databaseHelper
-        .insertCategory(category.copyWith(isCustom: !inFirebase));
-    await _databaseHelper.clearWordsForCategory(category.id);
-    await _databaseHelper.insertWords(words);
-  }
-
-  Future<List<Map<String, dynamic>>> getAllCategoriesWithWords() async {
-    final categories = await _databaseHelper.getCategories();
-    final wordLists = await Future.wait(
-      categories.map((c) => _databaseHelper.getWordsByCategory(c.id)),
-    );
-    return List.generate(
-        categories.length,
-        (i) => {
-              'category': categories[i].toMap(),
-              'words': wordLists[i].map((w) => w.toMap()).toList(),
-            });
-  }
-
-  Future<void> restoreFromBackup(List<dynamic> backupData) async {
-    await _databaseHelper.clearAllData();
-
-    for (final item in backupData) {
-      final category =
-          CategoryModel.fromMap(item['category'] as Map<String, dynamic>);
-      await _databaseHelper.insertCategory(category);
-
-      final words = (item['words'] as List<dynamic>)
-          .map((w) => WordModel.fromMap(w as Map<String, dynamic>))
-          .toList();
-      await _databaseHelper.insertWords(words);
-    }
-
-    if (await _adminManager.isAdminModeEnabled()) {
-      await syncDataToFirebase();
-    }
-  }
-
-  Future<bool> syncDataToFirebase() async {
-    try {
-      if (!await _firebaseService.hasInternetConnection()) {
-        return false;
-      }
-
-      if (!await _adminManager.isAdminModeEnabled()) {
-        return false;
-      }
-
-      final localData = await getAllCategoriesWithWords();
-
-      for (final item in localData) {
-        final category =
-            CategoryModel.fromMap(item['category'] as Map<String, dynamic>);
-        final wordsList = (item['words'] as List<dynamic>)
-            .map((w) => WordModel.fromMap(w as Map<String, dynamic>))
-            .toList();
-        await _firebaseService.saveCategoryToFirebase(category, wordsList);
-      }
-
-      return true;
-    } catch (e) {
-      debugPrint('CategoryRepository.syncDataToFirebase error: $e');
-      return false;
-    }
+    await _databaseHelper.replaceDeck(
+        category.copyWith(isCustom: !inFirebase), words);
   }
 
   Future<bool> deleteLocalOnly(String categoryId) async {
     try {
-      await _databaseHelper.clearWordsForCategory(categoryId);
-      final result = await _databaseHelper.deleteCategory(categoryId);
-      return result > 0;
+      return await _databaseHelper.deleteCategory(categoryId) > 0;
     } catch (e) {
       debugPrint('CategoryRepository.deleteLocalOnly error: $e');
       return false;
     }
   }
 
-  Future<bool> deleteDeck(dynamic deckId) async {
-    final String categoryId = deckId is Map ? deckId['id'] : deckId;
-
-    try {
-      await _databaseHelper.clearWordsForCategory(categoryId);
-      final result = await _databaseHelper.deleteCategory(categoryId);
-
-      if (await _adminManager.isAdminModeEnabled()) {
-        await _firebaseService.deleteCategoryFromFirebase(categoryId);
-      }
-
-      return result > 0;
-    } catch (e) {
-      debugPrint('CategoryRepository.deleteDeck error: $e');
-      return false;
-    }
-  }
-
-  Future<CategoryModel?> getCategoryById(String categoryId) async {
-    try {
-      final db = await _databaseHelper.database;
-      final List<Map<String, dynamic>> maps = await db.query(
-        'categories',
-        where: 'id = ?',
-        whereArgs: [categoryId],
-      );
-
-      if (maps.isNotEmpty) {
-        return CategoryModel.fromMap(maps.first);
-      }
-      return null;
-    } catch (e) {
-      debugPrint('CategoryRepository.getCategoryById error: $e');
-      return null;
-    }
-  }
-
+  /// Downloads one online deck onto the device (one read).
   Future<bool> downloadDeck(String categoryId) async {
     try {
-      final hasInternet = await _firebaseService.hasInternetConnection();
-      if (!hasInternet) {
-        return false;
-      }
-
-      final category = await _firebaseService.getCategoryById(categoryId);
-      if (category == null) {
-        return false;
-      }
-
-      final words = await _firebaseService.getWordsForCategory(categoryId);
-
-      final db = await _databaseHelper.database;
-
-      try {
-        await db.transaction((txn) async {
-          final existingCat = await txn.query(
-            'categories',
-            where: 'id = ?',
-            whereArgs: [categoryId],
-          );
-
-          if (existingCat.isNotEmpty) {
-            await txn.update(
-              'categories',
-              {
-                'name': category.name,
-                'icon': category.icon,
-                'lastUpdated': category.lastUpdated,
-              },
-              where: 'id = ?',
-              whereArgs: [categoryId],
-            );
-            await txn.delete(
-              'words',
-              where: 'categoryId = ?',
-              whereArgs: [categoryId],
-            );
-          } else {
-            await txn.insert(
-              'categories',
-              {
-                'id': category.id,
-                'name': category.name,
-                'icon': category.icon,
-                'lastUpdated': category.lastUpdated,
-              },
-            );
-          }
-
-          for (final word in words) {
-            await txn.insert(
-              'words',
-              {
-                'id': word.id,
-                'categoryId': word.categoryId,
-                'word': word.word,
-              },
-            );
-          }
-        });
-
-        final savedCategory =
-            await _databaseHelper.getCategoryByName(category.name);
-        if (savedCategory == null) {
-          return false;
-        }
-
-        final savedWords =
-            await _databaseHelper.getWordsByCategory(category.id);
-        return savedWords.isNotEmpty;
-      } catch (e) {
-        debugPrint('CategoryRepository.downloadDeck transaction error: $e');
-        return false;
-      }
+      final deck = await _firebaseService.getDeck(categoryId);
+      if (deck == null || deck.words.isEmpty) return false;
+      await _databaseHelper.replaceDeck(deck.category, deck.words);
+      return true;
     } catch (e, st) {
       ErrorReporter.report(e, st, reason: 'CategoryRepository.downloadDeck');
-      return false;
-    }
-  }
-
-  Future<bool> syncSelectedDecks(
-      List<String> deckNames, bool isHardSync) async {
-    try {
-      final hasInternet = await _firebaseService.hasInternetConnection();
-      if (!hasInternet) {
-        return false;
-      }
-
-      for (final deckName in deckNames) {
-        final category = await _databaseHelper.getCategoryByName(deckName);
-
-        if (category == null) {
-          // New deck — fetch all remote categories once and find matching one
-          final categories = await _firebaseService.getCategories();
-          CategoryModel? remoteCategory;
-          for (var c in categories) {
-            if (c.name == deckName) {
-              remoteCategory = c;
-              break;
-            }
-          }
-
-          if (remoteCategory != null) {
-            final words =
-                await _firebaseService.getWordsForCategory(remoteCategory.id);
-            await _databaseHelper.insertCategory(remoteCategory);
-            await _databaseHelper.insertWords(words);
-          }
-        } else if (isHardSync) {
-          final remoteCategory =
-              await _firebaseService.getCategoryById(category.id);
-          if (remoteCategory != null) {
-            await _databaseHelper.clearWordsForCategory(category.id);
-            final words =
-                await _firebaseService.getWordsForCategory(category.id);
-            await _databaseHelper.insertCategory(remoteCategory);
-            await _databaseHelper.insertWords(words);
-          }
-        } else {
-          // Soft sync — only add words that don't exist locally
-          final localWords =
-              await _databaseHelper.getWordsByCategory(category.id);
-          final localWordStrings = localWords.map((w) => w.word).toSet();
-          final remoteWords =
-              await _firebaseService.getWordsForCategory(category.id);
-          final newWords = remoteWords
-              .where((w) => !localWordStrings.contains(w.word))
-              .toList();
-          if (newWords.isNotEmpty) {
-            await _databaseHelper.insertWords(newWords);
-          }
-        }
-      }
-
-      await _updateLastSyncTimestamp();
-      return true;
-    } catch (e) {
-      debugPrint('CategoryRepository.syncSelectedDecks error: $e');
       return false;
     }
   }

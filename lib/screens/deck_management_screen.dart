@@ -10,13 +10,11 @@ import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/utils/icon_mapping.dart';
 
 class DeckManagementScreen extends StatefulWidget {
-  final Function(int) navigateToTab;
   final Function refreshHomeTab;
   final bool showSearchBar;
 
   const DeckManagementScreen({
     super.key,
-    required this.navigateToTab,
     required this.refreshHomeTab,
     this.showSearchBar = true,
   });

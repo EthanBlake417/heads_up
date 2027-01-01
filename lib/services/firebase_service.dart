@@ -25,125 +25,91 @@ class FirebaseService {
     }
   }
 
-  // Get a category by ID
-  Future<CategoryModel?> getCategoryById(String categoryId) async {
+  /// `metadata/version` holds `timestamp` (bumped on every admin change) and
+  /// `decks`, a map of deck id to {name, icon, lastUpdated}. One read of it
+  /// tells a phone what changed, so an up-to-date phone's check costs a single
+  /// read. Cached briefly because a launch asks for it twice (check, then sync).
+  DocumentSnapshot<Map<String, dynamic>>? _versionDoc;
+  DateTime _versionDocAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<Map<String, dynamic>?> _readVersionDoc() async {
+    if (_versionDoc == null ||
+        DateTime.now().difference(_versionDocAt) > const Duration(seconds: 30)) {
+      _versionDoc =
+          await _firestore.collection('metadata').doc('version').get();
+      _versionDocAt = DateTime.now();
+    }
+    return _versionDoc!.data();
+  }
+
+  /// The deck list from `metadata/version`, or null if it isn't there.
+  /// Only trusted once `decksComplete` is set (by
+  /// tool/migrate_words_to_arrays.py): a partial list would make phones
+  /// delete the decks missing from it.
+  Future<List<CategoryModel>?> _getDeckIndex() async {
+    final data = await _readVersionDoc();
+    final decks = data?['decks'];
+    if (data?['decksComplete'] != true || decks is! Map) return null;
+    return [
+      for (final e in decks.entries)
+        if (e.value is Map)
+          CategoryModel.fromFirestore(
+              Map<String, dynamic>.from(e.value as Map), e.key as String),
+    ];
+  }
+
+  /// One deck and its words.
+  Future<({CategoryModel category, List<WordModel> words})?> getDeck(
+      String categoryId) async {
     try {
-      if (!await hasInternetConnection()) {
-        return null;
-      }
-
-      final DocumentSnapshot doc =
+      if (!await hasInternetConnection()) return null;
+      final doc =
           await _firestore.collection('categories').doc(categoryId).get();
-
-      if (doc.exists) {
-        return CategoryModel.fromFirestore(
-            doc.data() as Map<String, dynamic>, doc.id);
-      }
-
-      return null;
+      final data = doc.data();
+      if (data == null) return null;
+      final category = CategoryModel.fromFirestore(data, doc.id);
+      final list = data['words'];
+      final words = list is List
+          ? wordsFromList(categoryId, list)
+          : await _getWordsFromSubcollection(categoryId);
+      return (category: category, words: words);
     } catch (e) {
-      debugPrint('FirebaseService.getCategoryById error: $e');
+      debugPrint('FirebaseService.getDeck error: $e');
       return null;
     }
   }
 
+  /// Every online deck (names, icons, dates; no words).
   Future<List<CategoryModel>> getCategories() async {
     try {
-      if (!await hasInternetConnection()) {
-        return [];
-      }
+      if (!await hasInternetConnection()) return [];
+      final index = await _getDeckIndex();
+      if (index != null) return index;
 
-      final QuerySnapshot snapshot =
-          await _firestore.collection('categories').get();
-
-      final categories = snapshot.docs.map((doc) {
-        return CategoryModel.fromFirestore(
-            doc.data() as Map<String, dynamic>, doc.id);
-      }).toList();
-
-      return categories;
+      // No deck list yet: read every deck document.
+      final snapshot = await _firestore.collection('categories').get();
+      return snapshot.docs
+          .map((doc) => CategoryModel.fromFirestore(doc.data(), doc.id))
+          .toList();
     } catch (e) {
       debugPrint('FirebaseService.getCategories error: $e');
       return [];
     }
   }
 
-  // Get categories updated since a timestamp
-  Future<List<CategoryModel>> getCategoriesSince(int timestamp) async {
-    try {
-      if (!await hasInternetConnection()) {
-        return [];
-      }
+  Future<List<WordModel>> getWordsForCategory(String categoryId) async =>
+      (await getDeck(categoryId))?.words ?? [];
 
-      final QuerySnapshot snapshot = await _firestore
-          .collection('categories')
-          .where('lastUpdated', isGreaterThan: timestamp)
-          .get();
-
-      return snapshot.docs.map((doc) {
-        return CategoryModel.fromFirestore(
-            doc.data() as Map<String, dynamic>, doc.id);
-      }).toList();
-    } catch (e) {
-      debugPrint('FirebaseService.getCategoriesSince error: $e');
-      return [];
-    }
-  }
-
-  // Get words for a category
-  Future<List<WordModel>> getWordsForCategory(String categoryId) async {
-    try {
-      if (!await hasInternetConnection()) {
-        return [];
-      }
-
-      // New layout: the words are a list on the deck's own document, so a
-      // whole deck is one read. Decks saved before that keep one document per
-      // word in the words subcollection (older app versions still read it).
-      final deckDoc =
-          await _firestore.collection('categories').doc(categoryId).get();
-      final list = deckDoc.data()?['words'];
-      if (list is List) return wordsFromList(categoryId, list);
-
-      List<WordModel> allWords = [];
-
-      // Use pagination to get all words (Firebase limits to ~1000 docs per query)
-      QuerySnapshot snapshot;
-      DocumentSnapshot? lastDoc;
-      bool hasMoreDocs = true;
-
-      while (hasMoreDocs) {
-        Query query = _firestore
-            .collection('categories')
-            .doc(categoryId)
-            .collection('words')
-            .limit(1000); // Max batch size
-
-        if (lastDoc != null) {
-          query = query.startAfterDocument(lastDoc);
-        }
-
-        snapshot = await query.get();
-
-        final words = snapshot.docs.map((doc) {
-          return WordModel.fromFirestore(
-              doc.data() as Map<String, dynamic>, doc.id, categoryId);
-        }).toList();
-
-        allWords.addAll(words);
-
-        if (snapshot.docs.length < 1000) {
-          hasMoreDocs = false;
-        } else {
-          lastDoc = snapshot.docs.last;
-        }
-      }
-
-      return allWords;
-    } catch (e) {
-      debugPrint('FirebaseService.getWordsForCategory error: $e');
-      return [];
-    }
+  /// Decks saved before word lists existed keep one document per word.
+  Future<List<WordModel>> _getWordsFromSubcollection(String categoryId) async {
+    final snapshot = await _firestore
+        .collection('categories')
+        .doc(categoryId)
+        .collection('words')
+        .get();
+    return snapshot.docs
+        .map((doc) => WordModel.fromFirestore(doc.data(), doc.id, categoryId))
+        .toList();
   }
 
   /// Turns a deck document's words list into models with stable ids.
@@ -160,169 +126,57 @@ class FirebaseService {
     return words;
   }
 
-  // Version check - to see if we need to update data
+  /// When the online decks last changed (0 if unknown).
   Future<int> getLatestVersion() async {
     try {
-      if (!await hasInternetConnection()) {
-        return 0;
-      }
-
-      final DocumentSnapshot snapshot =
-          await _firestore.collection('metadata').doc('version').get();
-
-      if (snapshot.exists) {
-        return (snapshot.data() as Map<String, dynamic>)['timestamp'] ?? 0;
-      }
-
-      // If no version document exists, try to get the latest timestamp from categories
-      try {
-        final QuerySnapshot categoriesSnapshot = await _firestore
-            .collection('categories')
-            .orderBy('lastUpdated', descending: true)
-            .limit(1)
-            .get();
-
-        if (categoriesSnapshot.docs.isNotEmpty) {
-          final latestCategory =
-              categoriesSnapshot.docs.first.data() as Map<String, dynamic>;
-          return latestCategory['lastUpdated'] ?? 0;
-        }
-      } catch (innerError) {
-        debugPrint(
-            'FirebaseService.getLatestVersion fallback error: $innerError');
-      }
-
-      return 0;
+      if (!await hasInternetConnection()) return 0;
+      return ((await _readVersionDoc())?['timestamp'] as int?) ?? 0;
     } catch (e) {
       debugPrint('FirebaseService.getLatestVersion error: $e');
       return 0;
     }
   }
 
-  // IMPROVED: Save a category and its words to Firebase - fixes word saving issue
+  /// Saves a deck online (admin only). Writes the words list on the deck
+  /// document, the deck list entry, and the old one-document-per-word
+  /// subcollection that app versions up to 1.1.4 read.
   Future<bool> saveCategoryToFirebase(
       CategoryModel category, List<WordModel> words) async {
     try {
-      if (!await hasInternetConnection()) {
-        return false;
-      }
+      if (!await hasInternetConnection()) return false;
+      if (!await _adminManager.isAdminModeEnabled()) return false;
 
-      // Only allow this operation in admin mode
-      if (!await _adminManager.isAdminModeEnabled()) {
-        return false;
-      }
-
-      // First, make sure the category exists
-      await _firestore.collection('categories').doc(category.id).set({
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final deckRef = _firestore.collection('categories').doc(category.id);
+      await deckRef.set({
         'name': category.name,
         'icon': category.icon,
-        'lastUpdated': DateTime.now().millisecondsSinceEpoch,
-        'custom': true, // Mark as a custom category
+        'lastUpdated': now,
+        'custom': true,
         'words': words.map((w) => w.word).toList(),
       });
 
-      // Clear existing words for this category to avoid duplicates
-      // Get reference to words collection
-      CollectionReference wordsCollection = _firestore
-          .collection('categories')
-          .doc(category.id)
-          .collection('words');
-
-      // First, clear out any existing words to avoid duplicates
-      try {
-        // Get all existing words
-        QuerySnapshot existingWords = await wordsCollection.get();
-
-        // Delete in batches (Firestore limits batch size)
-        int batchSize = 0;
-        WriteBatch deleteBatch = _firestore.batch();
-
-        for (var doc in existingWords.docs) {
-          deleteBatch.delete(doc.reference);
-          batchSize++;
-
-          // Commit batch when it reaches limit
-          if (batchSize >= 500) {
-            await deleteBatch.commit();
-            deleteBatch = _firestore.batch();
-            batchSize = 0;
-          }
-        }
-
-        // Commit remaining deletes
-        if (batchSize > 0) {
-          await deleteBatch.commit();
-        }
-      } catch (e) {
-        debugPrint('FirebaseService.saveCategoryToFirebase delete error: $e');
-      }
-
-      // Add all new words in batches of 500 (Firestore limit)
-      int totalAdded = 0;
-
-      for (int i = 0; i < words.length; i += 500) {
-        final chunk =
-            words.sublist(i, (i + 500 < words.length) ? i + 500 : words.length);
-
-        try {
-          final batch = _firestore.batch();
-          for (var word in chunk) {
-            final wordRef = wordsCollection.doc(word.id);
-            batch.set(wordRef, {'word': word.word});
-          }
-          await batch.commit();
-          totalAdded += chunk.length;
-        } catch (e) {
-          debugPrint('FirebaseService.saveCategoryToFirebase batch error: $e');
-        }
-      }
-
-      // Update category timestamp to reflect the change
-      await _firestore.collection('categories').doc(category.id).update({
-        'lastUpdated': DateTime.now().millisecondsSinceEpoch,
-      });
-      await _bumpVersion();
-
-      return totalAdded > 0 || words.isEmpty;
+      await _replaceSubcollection(category.id, words.map((w) => w.word));
+      await _indexDeck(category.id,
+          name: category.name, icon: category.icon, lastUpdated: now);
+      return true;
     } catch (e) {
       debugPrint('FirebaseService.saveCategoryToFirebase error: $e');
       return false;
     }
   }
 
-  // Delete a category directly from Firebase
+  /// Deletes a deck online (admin only).
   Future<bool> deleteCategoryFromFirebase(String categoryId) async {
     try {
-      if (!await hasInternetConnection()) {
-        return false;
-      }
+      if (!await hasInternetConnection()) return false;
+      if (!await _adminManager.isAdminModeEnabled()) return false;
 
-      // Only allow this operation in admin mode
-      if (!await _adminManager.isAdminModeEnabled()) {
-        return false;
-      }
-
-      // Delete all words in the category
-      QuerySnapshot wordDocs = await _firestore
-          .collection('categories')
-          .doc(categoryId)
-          .collection('words')
-          .get();
-
-      WriteBatch batch = _firestore.batch();
-
-      // Add word deletions to batch
-      for (var doc in wordDocs.docs) {
-        batch.delete(doc.reference);
-      }
-
-      // Add category deletion to batch
-      batch.delete(_firestore.collection('categories').doc(categoryId));
-
-      // Execute all deletions
-      await batch.commit();
-      await _bumpVersion();
-
+      await _replaceSubcollection(categoryId, const []);
+      await _firestore.collection('categories').doc(categoryId).delete();
+      await _writeIndex({
+        FieldPath(['decks', categoryId]): FieldValue.delete(),
+      });
       return true;
     } catch (e) {
       debugPrint('FirebaseService.deleteCategoryFromFirebase error: $e');
@@ -330,121 +184,102 @@ class FirebaseService {
     }
   }
 
-  /// Tells phones the online decks changed, so they sync on next launch
-  /// instead of waiting for the daily check.
-  Future<void> _bumpVersion() async {
-    try {
-      await _firestore.collection('metadata').doc('version').set(
-          {'timestamp': DateTime.now().millisecondsSinceEpoch},
-          SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('FirebaseService._bumpVersion error: $e');
-    }
-  }
-
+  /// Removes words from every online deck that the word filter flags.
   Future<Map<String, int>> pruneInappropriateWords() async {
-    int totalChecked = 0;
-    int totalRemoved = 0;
-
-    if (!await hasInternetConnection()) {
+    var checked = 0, removed = 0;
+    if (!await hasInternetConnection() ||
+        !await _adminManager.isAdminModeEnabled()) {
       return {'checked': 0, 'removed': 0};
     }
-
-    if (!await _adminManager.isAdminModeEnabled()) {
-      return {'checked': 0, 'removed': 0};
-    }
-
-    final categories = await getCategories();
-
-    for (final category in categories) {
+    for (final category in await getCategories()) {
       final words = await getWordsForCategory(category.id);
-      totalChecked += words.length;
-
-      final toRemove =
-          words.where((w) => WordFilter.isInappropriate(w.word)).toList();
-      if (toRemove.isEmpty) continue;
-      final removeSet = toRemove.map((w) => w.word).toSet();
-      await _firestore.collection('categories').doc(category.id).update({
-        'words': words
-            .map((w) => w.word)
-            .where((w) => !removeSet.contains(w))
-            .toList(),
-      });
-
-      // Delete in batches of 500 (Firestore limit)
-      for (int i = 0; i < toRemove.length; i += 500) {
-        final chunk = toRemove.sublist(
-            i, (i + 500 < toRemove.length) ? i + 500 : toRemove.length);
-        final batch = _firestore.batch();
-        for (final word in chunk) {
-          batch.delete(
-            _firestore
-                .collection('categories')
-                .doc(category.id)
-                .collection('words')
-                .doc(word.id),
-          );
-        }
-        await batch.commit();
-      }
-
-      // Bump the category's lastUpdated so clients re-sync the word list
-      await _firestore.collection('categories').doc(category.id).update({
-        'lastUpdated': DateTime.now().millisecondsSinceEpoch,
-      });
-
-      totalRemoved += toRemove.length;
+      checked += words.length;
+      final keep = [
+        for (final w in words)
+          if (!WordFilter.isInappropriate(w.word)) w.word
+      ];
+      if (keep.length == words.length) continue;
+      await _setWords(category.id, keep);
+      removed += words.length - keep.length;
     }
-
-    return {'checked': totalChecked, 'removed': totalRemoved};
+    return {'checked': checked, 'removed': removed};
   }
 
-  // Remove specific words from a category in Firebase
+  /// Removes specific words from an online deck (admin only).
   Future<bool> removeWordsFromFirebase(
       String categoryId, List<String> wordsToRemove) async {
     try {
-      if (!await hasInternetConnection()) {
-        return false;
-      }
-
-      // Only allow this operation in admin mode
-      if (!await _adminManager.isAdminModeEnabled()) {
-        return false;
-      }
-
-      // Find all matching words
-      WriteBatch batch = _firestore.batch();
-
-      for (String word in wordsToRemove) {
-        QuerySnapshot matchingWords = await _firestore
-            .collection('categories')
-            .doc(categoryId)
-            .collection('words')
-            .where('word', isEqualTo: word)
-            .get();
-
-        for (var doc in matchingWords.docs) {
-          batch.delete(doc.reference);
-        }
-      }
-
-      // Update the category's timestamp
-      // Only touch the words list if the deck has one: removing from a
-      // missing list would leave an empty one, hiding the whole deck.
-      final deckRef = _firestore.collection('categories').doc(categoryId);
-      final hasList = (await deckRef.get()).data()?['words'] is List;
-      batch.update(deckRef, {
-        'lastUpdated': DateTime.now().millisecondsSinceEpoch,
-        if (hasList) 'words': FieldValue.arrayRemove(wordsToRemove),
-      });
-
-      // Execute all deletions
-      await batch.commit();
-
+      if (!await hasInternetConnection()) return false;
+      if (!await _adminManager.isAdminModeEnabled()) return false;
+      final remove = wordsToRemove.toSet();
+      final words = await getWordsForCategory(categoryId);
+      await _setWords(categoryId,
+          [for (final w in words) if (!remove.contains(w.word)) w.word]);
       return true;
     } catch (e) {
       debugPrint('FirebaseService.removeWordsFromFirebase error: $e');
       return false;
     }
+  }
+
+  /// Replaces an online deck's words, keeping its name and icon.
+  Future<void> _setWords(String categoryId, List<String> words) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _firestore
+        .collection('categories')
+        .doc(categoryId)
+        .update({'words': words, 'lastUpdated': now});
+    await _replaceSubcollection(categoryId, words);
+    await _writeIndex({FieldPath(['decks', categoryId, 'lastUpdated']): now});
+  }
+
+  /// Rewrites the old per-word subcollection to match [words].
+  Future<void> _replaceSubcollection(
+      String categoryId, Iterable<String> words) async {
+    final collection =
+        _firestore.collection('categories').doc(categoryId).collection('words');
+    final existing = await collection.get();
+    final ops = <void Function(WriteBatch)>[
+      for (final doc in existing.docs) (b) => b.delete(doc.reference),
+      for (final w in words) (b) => b.set(collection.doc(), {'word': w}),
+    ];
+    // A batch holds at most 500 writes.
+    for (var i = 0; i < ops.length; i += 500) {
+      final batch = _firestore.batch();
+      for (final op in ops.skip(i).take(500)) {
+        op(batch);
+      }
+      await batch.commit();
+    }
+  }
+
+  Future<void> _indexDeck(String id,
+          {required String name,
+          required String icon,
+          required int lastUpdated}) =>
+      _writeIndex({
+        FieldPath(['decks', id]): {
+          'name': name,
+          'icon': icon,
+          'lastUpdated': lastUpdated,
+        },
+      });
+
+  /// Updates the deck list and bumps `timestamp`, so phones sync on their
+  /// next launch instead of waiting for the daily check.
+  Future<void> _writeIndex(Map<FieldPath, Object?> changes) async {
+    final ref = _firestore.collection('metadata').doc('version');
+    final data = <Object, Object?>{
+      'timestamp': DateTime.now().millisecondsSinceEpoch,
+      ...changes,
+    };
+    try {
+      await ref.update(data);
+    } on FirebaseException catch (e) {
+      if (e.code != 'not-found') rethrow;
+      await ref.set({'timestamp': data['timestamp']});
+      await ref.update(data);
+    }
+    _versionDoc = null; // re-read next time
   }
 }

@@ -2,6 +2,8 @@
 
 Before: categories/{id}/words/{wordId} {word: "..."}  (one read per word)
 After:  categories/{id}.words = ["...", ...]          (one read per deck)
+        metadata/version.decks = {id: {name, icon, lastUpdated}}
+        metadata/version.decksComplete = true  (the app trusts the list now)
 
 The words subcollections are left in place so app versions up to 1.1.4 keep
 working. lastUpdated is NOT changed, so phones don't re-download every deck.
@@ -65,7 +67,8 @@ for deck in decks:
              for d in list_all(f'/categories/{cid}/words')
              if d.get('fields', {}).get('word', {}).get('stringValue', '').strip()]
     existing = deck['fields'].get('words', {}).get('arrayValue', {}).get('values')
-    snapshot[name] = {'id': cid,
+    last = int(deck['fields'].get('lastUpdated', {}).get('integerValue', 0))
+    snapshot[name] = {'id': cid, 'lastUpdated': last,
                       'icon': deck['fields'].get('icon', {}).get('stringValue'),
                       'words': words}
     plan.append((cid, name, words, existing is not None))
@@ -82,6 +85,18 @@ for cid, name, words, _ in plan:
          {'fields': {'words': {'arrayValue': {
              'values': [{'stringValue': w} for w in words]}}}})
 
+# The deck list phones read in one go. timestamp is left alone so phones
+# don't think every deck changed.
+index = {cid: {'mapValue': {'fields': {
+    'name': {'stringValue': name},
+    'icon': {'stringValue': snapshot[name]['icon'] or 'category'},
+    'lastUpdated': {'integerValue': str(snapshot[name]['lastUpdated'])},
+}}} for cid, name, _, _ in plan}
+call('PATCH', API + ROOT + '/metadata/version'
+     '?updateMask.fieldPaths=decks&updateMask.fieldPaths=decksComplete',
+     {'fields': {'decks': {'mapValue': {'fields': index}},
+                 'decksComplete': {'booleanValue': True}}})
+
 # Check: each deck's list matches its subcollection.
 bad = 0
 for deck in list_all('/categories'):
@@ -92,4 +107,9 @@ for deck in list_all('/categories'):
     if got != want:
         bad += 1
         print('MISMATCH', cid, len(got), len(want))
-print('done' if not bad else f'{bad} decks did not match')
+v = call('GET', API + ROOT + '/metadata/version')['fields']
+n = len(v['decks']['mapValue'].get('fields', {}))
+print(f'deck list: {n} decks, complete={v["decksComplete"]["booleanValue"]}')
+if n != len(plan):
+    bad += 1
+print('done' if not bad else f'{bad} problems')

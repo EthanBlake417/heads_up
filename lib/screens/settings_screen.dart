@@ -4,6 +4,7 @@ import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/game/team_match.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/screens/admin_auth_screen.dart';
+import 'package:guess_it/screens/submissions_screen.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -431,6 +432,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   if (_isAdminMode) ...[
+                    ListTile(
+                      leading: Icon(Icons.inbox, color: AppColors.shade700),
+                      title: const Text('Review shared decks'),
+                      subtitle: const Text(
+                          'Approve or reject decks players have shared'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const SubmissionsScreen()),
+                      ),
+                    ),
                     SwitchListTile(
                       title: const Text('Enable Word Removal'),
                       subtitle: const Text(

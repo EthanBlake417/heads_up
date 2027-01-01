@@ -269,6 +269,32 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                 ? Center(child: CircularProgressIndicator())
                 : Column(
                     children: [
+                      // Shared decks waiting for approval
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: Card(
+                          elevation: 3,
+                          color: _pendingSubmissions > 0
+                              ? Colors.amber.shade100
+                              : Colors.white,
+                          child: ListTile(
+                            key: const ValueKey('review_submissions_tile'),
+                            leading: Badge(
+                              isLabelVisible: _pendingSubmissions > 0,
+                              label: Text('$_pendingSubmissions'),
+                              child: Icon(Icons.inbox,
+                                  color: AppColors.shade700),
+                            ),
+                            title: const Text('Shared decks to review',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text(_pendingSubmissions == 0
+                                ? 'Nothing waiting right now'
+                                : '$_pendingSubmissions waiting for approval'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: _isProcessing ? null : _openSubmissions,
+                          ),
+                        ),
+                      ),
                       // New Deck button at the top
                       Padding(
                         padding: const EdgeInsets.all(16.0),

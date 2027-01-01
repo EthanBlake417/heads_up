@@ -35,6 +35,42 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
   List<String>? _words;
   final Set<String> _selected = {};
 
+  /// Earlier states of the review list, newest last, for Undo.
+  final List<({List<String> words, Set<String> selected})> _history = [];
+
+  /// Saves the current list so the next change can be undone.
+  void _remember() {
+    if (_words == null) return;
+    _history.add((words: List.of(_words!), selected: Set.of(_selected)));
+    if (_history.length > 50) _history.removeAt(0);
+  }
+
+  void _undo() {
+    if (_history.isEmpty) return;
+    final last = _history.removeLast();
+    setState(() {
+      _words = last.words;
+      _selected
+        ..clear()
+        ..addAll(last.selected);
+    });
+  }
+
+  void _deleteWord(String word) {
+    setState(() {
+      _remember();
+      _words!.remove(word);
+      _selected.remove(word);
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('Deleted "$word"'),
+        duration: const Duration(seconds: 3),
+        action: SnackBarAction(label: 'Undo', onPressed: _undo),
+      ));
+  }
+
   bool _generating = false;
   bool _saving = false;
   String? _aiError;
@@ -77,9 +113,18 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
         if (!_iconChosenByPlayer && result.iconKey != null) {
           _iconKey = result.iconKey!;
         }
+        if (more) _remember();
         _setWords([...?(more ? _words : null), ...result.words],
             newlySelected: result.words);
       });
+      if (more) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text('Added ${result.words.length} more words'),
+            action: SnackBarAction(label: 'Undo', onPressed: _undo),
+          ));
+      }
     } on AiGenerationException catch (e) {
       if (!mounted) return;
       setState(() => _aiError = e.message);
@@ -143,6 +188,7 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
     final word = _addWordController.text.trim();
     if (word.isEmpty) return;
     setState(() {
+      _remember();
       if (!_words!.any((w) => w.toLowerCase() == word.toLowerCase())) {
         _words!.insert(0, word);
       }
@@ -219,13 +265,27 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
       canPop: !reviewing || _saving,
       onPopInvokedWithResult: (didPop, _) {
         // Back from the review step goes to the first step.
-        if (!didPop && !_saving) setState(() => _words = null);
+        if (!didPop && !_saving) {
+          setState(() {
+            _words = null;
+            _history.clear();
+          });
+        }
       },
       child: Scaffold(
         appBar: AppBar(
           title: Text(reviewing ? 'Review words' : 'New deck'),
           backgroundColor: AppColors.shade700,
           foregroundColor: Colors.white,
+          actions: [
+            if (reviewing)
+              IconButton(
+                key: const ValueKey('undo_button'),
+                icon: const Icon(Icons.undo),
+                tooltip: 'Undo',
+                onPressed: _history.isEmpty ? null : _undo,
+              ),
+          ],
         ),
         body: Container(
           decoration: BoxDecoration(
@@ -428,11 +488,17 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
                   Row(
                     children: [
                       TextButton(
-                        onPressed: () => setState(() => _selected.addAll(words)),
+                        onPressed: () => setState(() {
+                          _remember();
+                          _selected.addAll(words);
+                        }),
                         child: const Text('Select all'),
                       ),
                       TextButton(
-                        onPressed: () => setState(_selected.clear),
+                        onPressed: () => setState(() {
+                          _remember();
+                          _selected.clear();
+                        }),
                         child: const Text('Clear'),
                       ),
                       const Spacer(),
@@ -461,15 +527,47 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
             itemCount: words.length,
             itemBuilder: (context, i) {
               final word = words[i];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 6),
-                child: CheckboxListTile(
-                  dense: true,
-                  title: Text(word),
-                  value: _selected.contains(word),
-                  onChanged: (v) => setState(() {
-                    v == true ? _selected.add(word) : _selected.remove(word);
-                  }),
+              return Dismissible(
+                key: ValueKey('word_$word'),
+                onDismissed: (_) => _deleteWord(word),
+                background: Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade400,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: const Icon(Icons.delete, color: Colors.white),
+                ),
+                secondaryBackground: Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade400,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: const Icon(Icons.delete, color: Colors.white),
+                ),
+                child: Card(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  child: CheckboxListTile(
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(word),
+                    value: _selected.contains(word),
+                    onChanged: (v) => setState(() {
+                      v == true ? _selected.add(word) : _selected.remove(word);
+                    }),
+                    secondary: IconButton(
+                      key: ValueKey('delete_$word'),
+                      icon: Icon(Icons.delete_outline,
+                          color: Colors.grey.shade600),
+                      tooltip: 'Delete',
+                      onPressed: () => _deleteWord(word),
+                    ),
+                  ),
                 ),
               );
             },

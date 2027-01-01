@@ -75,6 +75,36 @@ void main() {
     expect(find.text('Save deck (3 words)'), findsOneWidget);
   });
 
+  testWidgets('words can be deleted and the change undone', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: DeckCreatorScreen()));
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Deck name'), 'Farm Animals');
+    final useWords = find.text('Use these words');
+    await tester.scrollUntilVisible(useWords, 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.enterText(
+        find.widgetWithText(TextField, 'One per line, or separated by commas'),
+        'Cow, Pig, Horse');
+    await tester.tap(useWords);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('delete_Pig')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pig'), findsNothing);
+    expect(find.text('Save deck (2 words)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('undo_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pig'), findsOneWidget);
+    expect(find.text('Save deck (3 words)'), findsOneWidget);
+
+    // Swiping a word away deletes it too.
+    await tester.drag(find.text('Horse'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Horse'), findsNothing);
+    expect(find.text('Save deck (2 words)'), findsOneWidget);
+  });
+
   testWidgets('a deck needs a name before words can be added', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: DeckCreatorScreen()));
     final useWords = find.text('Use these words');

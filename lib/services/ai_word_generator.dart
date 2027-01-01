@@ -45,11 +45,21 @@ class AiWordGenerator {
     buffer
       ..writeln()
       ..writeln('Rules:')
-      ..writeln('- Each item is 1 to 4 words.')
-      ..writeln('- Pick things most people in a group of friends would know, '
-          'so they can describe them.')
+      ..writeln('- Be specific to the topic: names of characters, people, '
+          'places, objects, events and famous lines that belong to this '
+          'topic. Skip generic words that could fit any topic (like '
+          '"adventure", "courage", "magic", "battle").')
+      ..writeln('- Pick concrete things that friends can describe or act out, '
+          'not abstract ideas or textbook terms.')
+      ..writeln('- Don\'t include words about the topic itself (like '
+          '"sequel", "series", "symbolism", "fans").')
+      ..writeln('- Use the full name people know ("Cair Paravel", not "Cair" '
+          'and "Paravel" separately). Each item is 1 to 5 words.')
+      ..writeln('- Mostly things a casual fan would know, plus some harder '
+          'ones for big fans.')
       ..writeln('- Family friendly.')
-      ..writeln('- No duplicates, no numbering, no explanations.');
+      ..writeln('- No duplicates, no numbering, no notes in brackets, no '
+          'explanations.');
     if (avoid.isNotEmpty) {
       buffer.writeln('- Don\'t repeat any of these: ${avoid.join(', ')}');
     }

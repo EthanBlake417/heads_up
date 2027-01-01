@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/utils/icon_mapping.dart';
 
 /// Shows every deck icon in a grid. Returns the chosen icon's storage key,
@@ -29,9 +30,9 @@ Future<String?> showIconPicker(BuildContext context, String selectedKey) {
               onTap: () => Navigator.pop(context, key),
               child: Container(
                 decoration: BoxDecoration(
-                  color: selected ? Colors.blue.shade50 : null,
+                  color: selected ? AppColors.shade50 : null,
                   border: Border.all(
-                    color: selected ? Colors.blue.shade700 : Colors.grey.shade300,
+                    color: selected ? AppColors.shade700 : Colors.grey.shade300,
                     width: 2,
                   ),
                   borderRadius: BorderRadius.circular(8),
@@ -40,7 +41,7 @@ Future<String?> showIconPicker(BuildContext context, String selectedKey) {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 24, color: Colors.blue.shade700),
+                    Icon(icon, size: 24, color: AppColors.shade700),
                     const SizedBox(height: 4),
                     Text(
                       name,

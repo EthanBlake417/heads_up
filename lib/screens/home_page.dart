@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
+import 'package:guess_it/game/team_match.dart';
+import 'package:guess_it/widgets/scoreboard_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/models/deck_entry.dart';
 import 'package:guess_it/repositories/category_repository.dart';
@@ -44,25 +47,25 @@ class _HomePageState extends State<HomePage> {
   }
 
   static const _orderPrefsKey = 'home_deck_order';
-  static const _compactPrefsKey = 'home_compact_cards';
+  static const _densePrefsKey = 'home_grid_four';
 
-  /// Smaller cards, three to a row, so more decks fit on screen.
-  bool _compact = false;
+  /// Four cards to a row instead of three, so more decks fit on screen.
+  bool _dense = false;
 
-  int get _columns => _compact ? 3 : 2;
-  double get _aspect => _compact ? 1.05 : 1.5;
-  double get _spacing => _compact ? 10 : 16;
+  int get _columns => _dense ? 4 : 3;
+  double get _aspect => _dense ? 0.95 : 1.05;
+  double get _spacing => _dense ? 8 : 10;
 
-  Future<void> _loadCompact() async {
+  Future<void> _loadDense() async {
     final prefs = await SharedPreferences.getInstance();
-    final compact = prefs.getBool(_compactPrefsKey) ?? false;
-    if (mounted && compact != _compact) setState(() => _compact = compact);
+    final dense = prefs.getBool(_densePrefsKey) ?? false;
+    if (mounted && dense != _dense) setState(() => _dense = dense);
   }
 
-  Future<void> _toggleCompact() async {
-    setState(() => _compact = !_compact);
+  Future<void> _toggleDense() async {
+    setState(() => _dense = !_dense);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_compactPrefsKey, _compact);
+    await prefs.setBool(_densePrefsKey, _dense);
   }
 
   Future<void> _createDeck() async {
@@ -81,7 +84,7 @@ class _HomePageState extends State<HomePage> {
         icon: deck.icon,
         usedWords: widget.usedWords,
         isCustomDeck: deck.isCustom,
-        compact: _compact,
+        compact: _dense,
       );
 
   @override
@@ -95,7 +98,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _loadCompact();
+    _loadDense();
     _loadCategories();
     // Background sync can add or remove decks after this screen is shown.
     _categoryRepository.dataVersion.addListener(_onDataChanged);
@@ -269,7 +272,7 @@ class _HomePageState extends State<HomePage> {
                             borderRadius: BorderRadius.circular(14),
                             border: isHovered
                                 ? Border.all(
-                                    color: Colors.blue.shade400, width: 2)
+                                    color: AppColors.shade400, width: 2)
                                 : null,
                           ),
                           child: _card(deck),
@@ -351,14 +354,24 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppColors.shade700,
         foregroundColor: Colors.white,
         centerTitle: true,
         actions: [
+          ListenableBuilder(
+            listenable: TeamMatch.instance,
+            builder: (context, _) => TeamMatch.instance.enabled
+                ? IconButton(
+                    icon: const Icon(Icons.leaderboard),
+                    tooltip: 'Scoreboard',
+                    onPressed: () => showScoreboard(context),
+                  )
+                : const SizedBox.shrink(),
+          ),
           IconButton(
-            icon: Icon(_compact ? Icons.grid_view : Icons.apps),
-            tooltip: _compact ? 'Bigger cards' : 'Smaller cards',
-            onPressed: _toggleCompact,
+            icon: Icon(_dense ? Icons.grid_view : Icons.apps),
+            tooltip: _dense ? 'Three in a row' : 'Four in a row',
+            onPressed: _toggleDense,
           ),
         ],
       ),
@@ -368,7 +381,7 @@ class _HomePageState extends State<HomePage> {
               onPressed: _createDeck,
               icon: const Icon(Icons.add),
               label: const Text('New deck'),
-              backgroundColor: Colors.blue.shade700,
+              backgroundColor: AppColors.shade700,
               foregroundColor: Colors.white,
             ),
       body: Container(
@@ -376,7 +389,7 @@ class _HomePageState extends State<HomePage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.blue.shade300, Colors.blue.shade100],
+            colors: [AppColors.shade300, AppColors.shade100],
           ),
         ),
         child: _isLoading

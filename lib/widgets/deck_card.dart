@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/screens/game_screen.dart';
 
 class SimpleDeckCard extends StatelessWidget {
@@ -8,7 +9,7 @@ class SimpleDeckCard extends StatelessWidget {
   final bool isCustomDeck;
   final VoidCallback? onLongPress;
 
-  /// Smaller icon and text, for the compact deck grid.
+  /// Smaller icon and text, for the four-to-a-row deck grid.
   final bool compact;
 
   const SimpleDeckCard({
@@ -45,43 +46,31 @@ class SimpleDeckCard extends StatelessWidget {
         },
         onLongPress: onLongPress,
         child: Padding(
-          padding: EdgeInsets.all(compact ? 4.0 : 8.0),
+          padding: EdgeInsets.all(compact ? 3.0 : 4.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon,
-                  size: compact ? 30 : 44,
+                  size: compact ? 24 : 30,
                   color: isCustomDeck
                       ? Colors.purple.shade700
-                      : Colors.blue.shade700),
-              SizedBox(height: compact ? 4 : 6),
+                      : AppColors.shade700),
+              SizedBox(height: compact ? 3 : 4),
               Flexible(
                 child: Text(
                   name,
                   style: TextStyle(
-                    fontSize: compact ? 12.5 : 16,
+                    fontSize: compact ? 11 : 12.5,
                     fontWeight: FontWeight.bold,
                     color: isCustomDeck
                         ? Colors.purple.shade700
-                        : Colors.blue.shade700,
+                        : AppColors.shade700,
                   ),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (isCustomDeck && !compact)
-                Flexible(
-                  child: Text(
-                    '(Custom)',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.purple.shade500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
             ],
           ),
         ),

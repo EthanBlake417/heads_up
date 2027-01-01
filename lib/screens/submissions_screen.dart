@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/services/submission_service.dart';
 import 'package:guess_it/utils/icon_mapping.dart';
 import 'package:guess_it/utils/word_filter.dart';
@@ -58,7 +59,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Shared decks'),
-          backgroundColor: Colors.blue.shade700,
+          backgroundColor: AppColors.shade700,
           foregroundColor: Colors.white,
         ),
         body: _error != null
@@ -87,7 +88,7 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
                                   .length;
                               return ListTile(
                                 leading: Icon(IconMapping.getIconFromKey(s.icon),
-                                    color: Colors.blue.shade700),
+                                    color: AppColors.shade700),
                                 title: Text(s.name),
                                 subtitle: Text([
                                   '${s.words.length} words',
@@ -198,7 +199,7 @@ class _ReviewScreenState extends State<_ReviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Review deck'),
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppColors.shade700,
         foregroundColor: Colors.white,
       ),
       body: Column(
@@ -210,7 +211,7 @@ class _ReviewScreenState extends State<_ReviewScreen> {
                 IconButton(
                   tooltip: 'Change icon',
                   icon: Icon(IconMapping.getIconFromKey(_icon),
-                      color: Colors.blue.shade700, size: 30),
+                      color: AppColors.shade700, size: 30),
                   onPressed: () async {
                     final key = await showIconPicker(context, _icon);
                     if (key != null) setState(() => _icon = key);

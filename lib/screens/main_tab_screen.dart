@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/screens/home_page.dart';
 import 'package:guess_it/screens/settings_screen.dart';
@@ -161,7 +162,7 @@ class _MainTabScreenState extends State<MainTabScreen> {
           });
         },
         items: navItems,
-        selectedItemColor: Colors.blue.shade700,
+        selectedItemColor: AppColors.shade700,
         type: BottomNavigationBarType.fixed, // Ensures all labels are visible
       ),
     );

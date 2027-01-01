@@ -1,7 +1,8 @@
 // lib/settings_screen.dart
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
+import 'package:guess_it/game/team_match.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/screens/admin_auth_screen.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 
@@ -29,9 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _removeWordsEnabled = false;
   bool _showSearchBars = true;
   bool _isAdminMode = false;
-  final CategoryRepository _categoryRepository = CategoryRepository();
   final AdminModeManager _adminManager = AdminModeManager();
-  bool _isSyncing = false;
 
   @override
   void initState() {
@@ -83,38 +82,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _syncWithFirebase() async {
-    setState(() {
-      _isSyncing = true;
-    });
-
-    try {
-      final result = await _categoryRepository.forceSync();
-      if (!mounted) return;
-      if (result) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Categories and words updated successfully!')),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text('Sync failed. Check your internet connection.')),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error syncing data. Please try again.')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSyncing = false;
-        });
-      }
-    }
-  }
-
   void _toggleAdminMode() async {
     if (_isAdminMode) {
       // If already in admin mode, exit it
@@ -127,7 +94,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Signed out of admin mode'),
-          backgroundColor: Colors.blue,
+          backgroundColor: AppColors.primary,
         ),
       );
 
@@ -163,12 +130,168 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Widget _buildTeamsCard() {
+    final match = TeamMatch.instance;
+    return ListenableBuilder(
+      listenable: match,
+      builder: (context, _) => Card(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        elevation: 4,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              key: const ValueKey('team_mode_switch'),
+              title: Text(
+                'Team Mode',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.shade800,
+                ),
+              ),
+              subtitle: const Text('Teams take turns and the app keeps score'),
+              value: match.enabled,
+              onChanged: match.setEnabled,
+            ),
+            if (match.enabled) ...[
+              for (var i = 0; i < match.names.length; i++)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          // Rebuild the field when teams are added or removed.
+                          key: ValueKey('team_${i}_${match.names.length}'),
+                          initialValue: match.names[i],
+                          maxLength: TeamMatch.maxNameLength,
+                          decoration: InputDecoration(
+                            labelText: 'Team ${i + 1}',
+                            counterText: '',
+                            isDense: true,
+                            suffixText: '${match.scores[i]} pts',
+                          ),
+                          onChanged: (v) => match.rename(i, v),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline),
+                        tooltip: 'Remove team',
+                        onPressed: match.names.length > TeamMatch.minTeams
+                            ? () => match.removeTeam(i)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                child: Row(
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add team'),
+                      onPressed: match.names.length < TeamMatch.maxTeams
+                          ? match.addTeam
+                          : null,
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      icon: const Icon(Icons.restart_alt),
+                      label: const Text('Reset scores'),
+                      onPressed: () async {
+                        await match.resetScores();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Scores reset')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildThemeCard() {
+    final selected = AppColors.current.value.key;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Theme',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.shade800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final option in AppColors.options)
+                  InkWell(
+                    key: ValueKey('theme_${option.key}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => AppColors.choose(option, context),
+                    child: SizedBox(
+                      width: 64,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  option.swatch.shade300,
+                                  option.swatch.shade700,
+                                ],
+                              ),
+                              border: option.key == selected
+                                  ? Border.all(color: Colors.black87, width: 3)
+                                  : null,
+                            ),
+                            child: option.key == selected
+                                ? const Icon(Icons.check, color: Colors.white)
+                                : null,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(option.name,
+                              style: const TextStyle(fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppColors.shade700,
         foregroundColor: Colors.white,
       ),
       body: Container(
@@ -176,7 +299,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.blue.shade200, Colors.blue.shade100],
+            colors: [AppColors.shade200, AppColors.shade100],
           ),
         ),
         child: ListView(
@@ -193,7 +316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.blue.shade800,
+                        color: AppColors.shade800,
                       ),
                     ),
                   ),
@@ -254,7 +377,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue.shade700,
+                        backgroundColor: AppColors.shade700,
                         foregroundColor: Colors.white,
                       ),
                       child: const Text('Reset'),
@@ -263,6 +386,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
+            _buildTeamsCard(),
+            _buildThemeCard(),
             Card(
               margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               elevation: 4,
@@ -275,7 +400,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.blue.shade800,
+                        color: AppColors.shade800,
                       ),
                     ),
                   ),
@@ -298,7 +423,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _isAdminMode
                             ? Colors.orange.shade700
-                            : Colors.blue.shade700,
+                            : AppColors.shade700,
                         foregroundColor: Colors.white,
                       ),
                       onPressed: _toggleAdminMode,
@@ -317,25 +442,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _saveSettings();
                         });
                       },
-                    ),
-                    ListTile(
-                      title: const Text('Synchronize with Firebase'),
-                      subtitle: const Text(
-                          'Force refresh all categories and words from the server'),
-                      trailing: ElevatedButton(
-                        onPressed: _isSyncing ? null : _syncWithFirebase,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue.shade700,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: _isSyncing
-                            ? SizedBox(
-                                width: 20,
-                                height: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
-                            : const Text('Sync Now'),
-                      ),
                     ),
                   ],
                 ],

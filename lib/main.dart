@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
+import 'package:guess_it/game/team_match.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:guess_it/screens/main_tab_screen.dart';
@@ -19,6 +21,8 @@ void main() async {
 
   // Words already played, saved between app launches
   final usedWords = await UsedWordsStore.load();
+  await AppColors.load();
+  await TeamMatch.instance.load();
 
   runApp(MyApp(initialUsedWords: usedWords));
 
@@ -48,13 +52,17 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Guess It',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
+    return ValueListenableBuilder<AppThemeOption>(
+      valueListenable: AppColors.current,
+      builder: (context, option, _) => MaterialApp(
+        title: 'Guess It',
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: option.swatch),
+          useMaterial3: true,
+        ),
+        home:
+            MainTabScreen(usedWords: usedWords, resetUsedWords: resetUsedWords),
       ),
-      home: MainTabScreen(usedWords: usedWords, resetUsedWords: resetUsedWords),
     );
   }
 }

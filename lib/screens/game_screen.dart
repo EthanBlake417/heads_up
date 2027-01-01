@@ -4,8 +4,10 @@ import 'dart:math';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:guess_it/game/game_feedback.dart';
+import 'package:guess_it/game/team_match.dart';
 import 'package:guess_it/game/tilt_detector.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/screens/results_screen.dart';
@@ -86,7 +88,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   bool _tapMode = false;
   bool _awaitingNextWord = false;
 
-  List<Color> _backgroundColors = [Colors.blue.shade700, Colors.blue.shade300];
+  List<Color> _backgroundColors = [AppColors.shade700, AppColors.shade300];
   String _displayText = 'Loading...';
 
   final Set<String> correctWords = {};
@@ -186,7 +188,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _isPlacingOnForehead = false;
       _isCountingDown = true;
     });
-    _showText('$count', colors: [Colors.blue.shade700, Colors.blue.shade300]);
+    _showText('$count', colors: [AppColors.shade700, AppColors.shade300]);
     _countdownBeat();
 
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -358,7 +360,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       return;
     }
     currentWord = next;
-    _showText(next, colors: [Colors.blue.shade700, Colors.blue.shade300]);
+    _showText(next, colors: [AppColors.shade700, AppColors.shade300]);
   }
 
   void endGame({String message = "Time's Up!"}) {
@@ -500,6 +502,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                                 ),
                               ),
                             if (isGameStarted) const SizedBox(height: 8),
+                            if (_isPlacingOnForehead &&
+                                !_deckEmpty &&
+                                TeamMatch.instance.enabled)
+                              Text(
+                                "${TeamMatch.instance.currentName}'s turn",
+                                style: const TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
                             Flexible(
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(

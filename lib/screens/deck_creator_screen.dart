@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/models/word_model.dart';
 import 'package:guess_it/repositories/category_repository.dart';
@@ -223,7 +224,7 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(reviewing ? 'Review words' : 'New deck'),
-          backgroundColor: Colors.blue.shade700,
+          backgroundColor: AppColors.shade700,
           foregroundColor: Colors.white,
         ),
         body: Container(
@@ -231,7 +232,7 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Colors.blue.shade300, Colors.blue.shade100],
+              colors: [AppColors.shade300, AppColors.shade100],
             ),
           ),
           child: reviewing ? _buildReview() : _buildStart(),
@@ -253,7 +254,7 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
                 style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blue.shade800)),
+                    color: AppColors.shade800)),
             const SizedBox(height: 12),
             ...children,
           ],
@@ -274,9 +275,9 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
                 borderRadius: BorderRadius.circular(32),
                 child: CircleAvatar(
                   radius: 28,
-                  backgroundColor: Colors.blue.shade50,
+                  backgroundColor: AppColors.shade50,
                   child: Icon(IconMapping.getIconFromKey(_iconKey),
-                      color: Colors.blue.shade700, size: 28),
+                      color: AppColors.shade700, size: 28),
                 ),
               ),
               const SizedBox(width: 12),
@@ -393,7 +394,7 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
                         onPressed: _pickIcon,
                         tooltip: 'Change icon',
                         icon: Icon(IconMapping.getIconFromKey(_iconKey),
-                            color: Colors.blue.shade700),
+                            color: AppColors.shade700),
                       ),
                       Expanded(
                         child: Text(_name,
@@ -404,7 +405,7 @@ class _DeckCreatorScreenState extends State<DeckCreatorScreen> {
                       Text('$selectedCount/${words.length}',
                           style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: Colors.blue.shade700)),
+                              color: AppColors.shade700)),
                     ],
                   ),
                   Row(

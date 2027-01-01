@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/services/firebase_service.dart';
 import 'package:guess_it/models/category_model.dart';
@@ -347,7 +348,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: _selectedIcon == iconKey
-                          ? Colors.blue
+                          ? AppColors.primary
                           : Colors.grey.shade300,
                       width: 2,
                     ),
@@ -429,7 +430,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
           title: Text(widget.isNewDeck
               ? 'Create New Deck'
               : 'Edit Firebase Deck: ${widget.deckName}'),
-          backgroundColor: Colors.blue.shade700,
+          backgroundColor: AppColors.shade700,
           foregroundColor: Colors.white,
           actions: [
             if (_isSaving)
@@ -463,7 +464,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.purple.shade200, Colors.blue.shade100],
+                colors: [Colors.purple.shade200, AppColors.shade100],
               ),
             ),
             child: _isLoading
@@ -492,7 +493,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                   children: [
                                     // Use the utility to check for FontAwesome icons
                                     Icon(_iconData,
-                                        size: 48, color: Colors.blue.shade700),
+                                        size: 48, color: AppColors.shade700),
                                     SizedBox(width: 16),
                                     Expanded(
                                       child: Column(
@@ -546,7 +547,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                 ElevatedButton(
                                   onPressed: _addWord,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.blue.shade700,
+                                    backgroundColor: AppColors.shade700,
                                     foregroundColor: Colors.white,
                                     padding: EdgeInsets.symmetric(vertical: 16),
                                   ),
@@ -596,7 +597,7 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                                         style: TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.blue.shade800,
+                                          color: AppColors.shade800,
                                         ),
                                       ),
                                       SizedBox(height: 8),
@@ -643,20 +644,20 @@ class _DeckEditorScreenState extends State<DeckEditorScreen> {
                             child: Container(
                               padding: EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.blue.shade50,
+                                color: AppColors.shade50,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: Colors.blue.shade200),
+                                border: Border.all(color: AppColors.shade200),
                               ),
                               child: Row(
                                 children: [
                                   Icon(Icons.cloud_upload,
-                                      color: Colors.blue.shade700),
+                                      color: AppColors.shade700),
                                   SizedBox(width: 12),
                                   Expanded(
                                     child: Text(
                                       'Changes will be saved to Firebase when you press Save',
                                       style: TextStyle(
-                                        color: Colors.blue.shade700,
+                                        color: AppColors.shade700,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),

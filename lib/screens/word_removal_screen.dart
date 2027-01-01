@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 
@@ -45,7 +46,7 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Remove Words from "${widget.deckName}"'),
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppColors.shade700,
         foregroundColor: Colors.white,
       ),
       body: Container(
@@ -53,7 +54,7 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.blue.shade200, Colors.blue.shade100],
+            colors: [AppColors.shade200, AppColors.shade100],
           ),
         ),
         child: Column(
@@ -133,7 +134,7 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
                         }
                       });
                     },
-                    activeColor: Colors.blue.shade600,
+                    activeColor: AppColors.shade600,
                     checkColor: Colors.white,
                   );
                 },
@@ -159,7 +160,7 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
                           ? 'Unselect All'
                           : 'Select All',
                       style: TextStyle(
-                        color: Colors.blue.shade800,
+                        color: AppColors.shade800,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -177,7 +178,7 @@ class _WordRemovalScreenState extends State<WordRemovalScreen> {
               padding: const EdgeInsets.all(16.0),
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue.shade700,
+                  backgroundColor: AppColors.shade700,
                   foregroundColor: Colors.white,
                   padding: EdgeInsets.symmetric(horizontal: 40, vertical: 15),
                   shape: RoundedRectangleBorder(

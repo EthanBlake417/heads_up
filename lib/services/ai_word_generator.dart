@@ -78,9 +78,10 @@ class AiWordGenerator {
   }) async {
     final schema = Schema.object(properties: {
       'words': Schema.array(items: Schema.string()),
-      'icon': Schema.enumString(
-        enumValues: IconMapping.keys,
-        description: 'The icon that best fits the topic.',
+      // A plain string: the icon list is too long for an enum (the API
+      // rejects big enums), so the choices go in the prompt instead.
+      'icon': Schema.string(
+        description: 'One icon name from the list in the prompt.',
       ),
     });
 
@@ -98,7 +99,8 @@ class AiWordGenerator {
       details: details,
       count: count,
       avoid: avoid,
-    )}\nAlso pick the icon that best fits the topic.';
+    )}\nAlso pick the icon that best fits the topic, using one of these '
+        'icon names exactly: ${IconMapping.keys.join(', ')}.';
 
     try {
       final response = await gemini
@@ -134,6 +136,11 @@ class AiWordGenerator {
       throw const AiGenerationException(
           'The AI isn\'t available in your country. Use "Use another AI" '
           'below instead.');
+    } on FirebaseAIException catch (e) {
+      debugPrint('AiWordGenerator.generate server error: $e');
+      throw const AiGenerationException(
+          'The AI couldn\'t make this deck right now. Try again, or use '
+          '"Use another AI" below.');
     } catch (e) {
       debugPrint('AiWordGenerator.generate error: $e');
       throw const AiGenerationException(

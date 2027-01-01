@@ -1,5 +1,6 @@
 // deck_management_screen.dart
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/screens/deck_creator_screen.dart';
 import 'package:guess_it/screens/submissions_screen.dart';
 import 'package:guess_it/services/submission_service.dart';
@@ -230,7 +231,7 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Deck Management'),
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppColors.shade700,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
@@ -261,7 +262,7 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.purple.shade200, Colors.blue.shade100],
+                colors: [Colors.purple.shade200, AppColors.shade100],
               ),
             ),
             child: _isLoading
@@ -273,7 +274,7 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                         padding: const EdgeInsets.all(16.0),
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue.shade700,
+                            backgroundColor: AppColors.shade700,
                             foregroundColor: Colors.white,
                             minimumSize: Size(double.infinity, 56),
                             shape: RoundedRectangleBorder(
@@ -335,14 +336,14 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                             horizontal: 16.0, vertical: 8.0),
                         child: Row(
                           children: [
-                            Icon(Icons.cloud, color: Colors.blue.shade700),
+                            Icon(Icons.cloud, color: AppColors.shade700),
                             SizedBox(width: 8),
                             Text(
                               'Decks',
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.blue.shade800,
+                                color: AppColors.shade800,
                               ),
                             ),
                           ],
@@ -463,7 +464,7 @@ class _DeckManagementScreenState extends State<DeckManagementScreen> {
                                                 horizontal: 16, vertical: 8),
                                             child: ListTile(
                                               leading: Icon(iconData,
-                                                  color: Colors.blue.shade700,
+                                                  color: AppColors.shade700,
                                                   size: 32),
                                               title: Text(
                                                 deck.name,

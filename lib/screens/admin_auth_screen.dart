@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/utils/admin_mode_manager.dart';
 
 class AdminAuthScreen extends StatefulWidget {
@@ -53,7 +54,7 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Admin Sign In'),
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppColors.shade700,
         foregroundColor: Colors.white,
       ),
       body: Container(
@@ -61,7 +62,7 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.blue.shade200, Colors.blue.shade100],
+            colors: [AppColors.shade200, AppColors.shade100],
           ),
         ),
         child: Center(
@@ -78,14 +79,14 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.admin_panel_settings,
-                          size: 64, color: Colors.blue.shade700),
+                          size: 64, color: AppColors.shade700),
                       const SizedBox(height: 16),
                       Text(
                         'Admin Sign In',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: Colors.blue.shade800,
+                          color: AppColors.shade800,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -132,7 +133,7 @@ class _AdminAuthScreenState extends State<AdminAuthScreen> {
                       const SizedBox(height: 24),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue.shade700,
+                          backgroundColor: AppColors.shade700,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 32, vertical: 16),

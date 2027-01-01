@@ -1,5 +1,6 @@
 // lib/online_decks_screen.dart
 import 'package:material_ui/material_ui.dart';
+import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/models/category_model.dart';
 import 'package:guess_it/repositories/category_repository.dart';
 import 'package:guess_it/services/firebase_service.dart';
@@ -194,7 +195,7 @@ class _OnlineDecksScreenState extends State<OnlineDecksScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('${deck.name} removed from your device'),
-          backgroundColor: Colors.blue,
+          backgroundColor: AppColors.primary,
         ),
       );
       widget.refreshHomeTab();
@@ -278,7 +279,7 @@ class _OnlineDecksScreenState extends State<OnlineDecksScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Deck Store'),
-        backgroundColor: Colors.blue.shade700,
+        backgroundColor: AppColors.shade700,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
@@ -298,7 +299,7 @@ class _OnlineDecksScreenState extends State<OnlineDecksScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.blue.shade200, Colors.blue.shade100],
+            colors: [AppColors.shade200, AppColors.shade100],
           ),
         ),
         child: _isLoading
@@ -391,7 +392,7 @@ class _OnlineDecksScreenState extends State<OnlineDecksScreen> {
                                         padding: const EdgeInsets.all(8.0),
                                         child: ListTile(
                                           leading: Icon(iconData,
-                                              color: Colors.blue.shade700,
+                                              color: AppColors.shade700,
                                               size: 32),
                                           title: Text(
                                             deck.name.isEmpty
@@ -420,7 +421,7 @@ class _OnlineDecksScreenState extends State<OnlineDecksScreen> {
                                                     'Status: Downloaded to your device',
                                                     style: TextStyle(
                                                       color:
-                                                          Colors.blue.shade700,
+                                                          AppColors.shade700,
                                                       fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.bold,

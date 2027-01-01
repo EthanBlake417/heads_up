@@ -51,6 +51,9 @@ class AiWordGenerator {
           '"adventure", "courage", "magic", "battle").')
       ..writeln('- Pick concrete things that friends can describe or act out, '
           'not abstract ideas or textbook terms.')
+      ..writeln('- Famous lines must be short exact quotes people recognize '
+          '(like "Jesus wept" or "You shall not pass!"), never a paraphrase '
+          'or a general saying.')
       ..writeln('- Don\'t include words about the topic itself (like '
           '"sequel", "series", "symbolism", "fans").')
       ..writeln('- Use the full name people know ("Cair Paravel", not "Cair" '

@@ -99,8 +99,12 @@ class AiWordGenerator {
       details: details,
       count: count,
       avoid: avoid,
-    )}\nAlso pick the icon that best fits the topic, using one of these '
-        'icon names exactly: ${IconMapping.keys.join(', ')}.';
+    )}\nAlso pick the icon whose picture best matches what the topic is '
+        'about (for example "dinosaurs" for a dinosaur deck, "space" for '
+        'planets). Choose by the subject itself, not a movie or show related '
+        'to it, unless the deck is about that movie or show. Use one of these '
+        'icon names exactly, or "category" if none fits: '
+        '${IconMapping.keys.join(', ')}.';
 
     try {
       final response = await gemini
@@ -120,7 +124,7 @@ class AiWordGenerator {
         throw const AiGenerationException(
             'The AI didn\'t come up with usable words. Try a different topic.');
       }
-      final icon = json['icon'] as String?;
+      final icon = (json['icon'] as String?)?.trim().toLowerCase().replaceAll(' ', '_');
       return AiDeckResult(
           words, icon != null && IconMapping.isKnownKey(icon) ? icon : null);
     } on AiGenerationException {

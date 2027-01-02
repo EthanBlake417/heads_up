@@ -51,10 +51,14 @@ To change the model, edit `AiWordGenerator.model`.
 Each deck is a document in `categories` with `name`, `icon`, `lastUpdated`
 and `words`, a list of strings. The app reads `words` from the deck document,
 so a whole deck costs one Firestore read (the free plan allows 50,000 a day).
-The older `categories/{id}/words` subcollection (one document per word) is
-still written on every admin save, because app versions up to 1.1.4 read it.
-Any script that edits decks must update both. `tool/migrate_words_to_arrays.py`
-made the `words` lists from the subcollections.
+The deck list in `metadata/version.decks` (name, icon and lastUpdated for
+every deck) lets phones check every deck in one read, so any script that edits
+a deck must update its entry there too.
+
+Decks used to keep one document per word in a `categories/{id}/words`
+subcollection. Versions from 1.1.7 no longer read or write it (1.1.5 and 1.1.6
+fall back to it only for decks without a `words` list), and
+`tool/delete_old_word_docs.py` deletes those old documents.
 
 ## Admin access
 

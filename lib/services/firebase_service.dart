@@ -69,10 +69,10 @@ class FirebaseService {
       if (data == null) return null;
       final category = CategoryModel.fromFirestore(data, doc.id);
       final list = data['words'];
-      final words = list is List
-          ? wordsFromList(categoryId, list)
-          : await _getWordsFromSubcollection(categoryId);
-      return (category: category, words: words);
+      return (
+        category: category,
+        words: list is List ? wordsFromList(categoryId, list) : <WordModel>[],
+      );
     } catch (e) {
       debugPrint('FirebaseService.getDeck error: $e');
       return null;
@@ -100,18 +100,6 @@ class FirebaseService {
   Future<List<WordModel>> getWordsForCategory(String categoryId) async =>
       (await getDeck(categoryId))?.words ?? [];
 
-  /// Decks saved before word lists existed keep one document per word.
-  Future<List<WordModel>> _getWordsFromSubcollection(String categoryId) async {
-    final snapshot = await _firestore
-        .collection('categories')
-        .doc(categoryId)
-        .collection('words')
-        .get();
-    return snapshot.docs
-        .map((doc) => WordModel.fromFirestore(doc.data(), doc.id, categoryId))
-        .toList();
-  }
-
   /// Turns a deck document's words list into models with stable ids.
   static List<WordModel> wordsFromList(String categoryId, List<dynamic> list) {
     final words = <WordModel>[];
@@ -137,9 +125,8 @@ class FirebaseService {
     }
   }
 
-  /// Saves a deck online (admin only). Writes the words list on the deck
-  /// document, the deck list entry, and the old one-document-per-word
-  /// subcollection that app versions up to 1.1.4 read.
+  /// Saves a deck online (admin only): the deck document with its words
+  /// list, and its entry in the deck list.
   Future<bool> saveCategoryToFirebase(
       CategoryModel category, List<WordModel> words) async {
     try {
@@ -156,7 +143,6 @@ class FirebaseService {
         'words': words.map((w) => w.word).toList(),
       });
 
-      await _replaceSubcollection(category.id, words.map((w) => w.word));
       await _indexDeck(category.id,
           name: category.name, icon: category.icon, lastUpdated: now);
       return true;
@@ -172,7 +158,6 @@ class FirebaseService {
       if (!await hasInternetConnection()) return false;
       if (!await _adminManager.isAdminModeEnabled()) return false;
 
-      await _replaceSubcollection(categoryId, const []);
       await _firestore.collection('categories').doc(categoryId).delete();
       await _writeIndex({
         FieldPath(['decks', categoryId]): FieldValue.delete(),
@@ -229,28 +214,7 @@ class FirebaseService {
         .collection('categories')
         .doc(categoryId)
         .update({'words': words, 'lastUpdated': now});
-    await _replaceSubcollection(categoryId, words);
     await _writeIndex({FieldPath(['decks', categoryId, 'lastUpdated']): now});
-  }
-
-  /// Rewrites the old per-word subcollection to match [words].
-  Future<void> _replaceSubcollection(
-      String categoryId, Iterable<String> words) async {
-    final collection =
-        _firestore.collection('categories').doc(categoryId).collection('words');
-    final existing = await collection.get();
-    final ops = <void Function(WriteBatch)>[
-      for (final doc in existing.docs) (b) => b.delete(doc.reference),
-      for (final w in words) (b) => b.set(collection.doc(), {'word': w}),
-    ];
-    // A batch holds at most 500 writes.
-    for (var i = 0; i < ops.length; i += 500) {
-      final batch = _firestore.batch();
-      for (final op in ops.skip(i).take(500)) {
-        op(batch);
-      }
-      await batch.commit();
-    }
   }
 
   Future<void> _indexDeck(String id,

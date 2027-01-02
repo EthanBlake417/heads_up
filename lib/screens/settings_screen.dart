@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:guess_it/theme/app_theme.dart';
 import 'package:guess_it/game/team_match.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:guess_it/screens/admin_auth_screen.dart';
 import 'package:guess_it/screens/submissions_screen.dart';
@@ -26,6 +27,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
   bool _soundEnabled = true;
   int _gameDuration = 60;
   bool _removeWordsEnabled = false;
@@ -465,11 +467,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    'Guess It Game v1.0.0',
-                    style: TextStyle(
-                      color: Colors.grey,
-                      fontSize: 12,
+                  FutureBuilder<PackageInfo>(
+                    future: _packageInfo,
+                    builder: (context, snap) => Text(
+                      snap.hasData
+                          ? 'Guess It v${snap.data!.version}'
+                          : 'Guess It',
+                      style: const TextStyle(
+                        color: Colors.grey,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
